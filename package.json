@@ -45,7 +45,7 @@
     "publish": [
       {
         "provider": "github",
-        "owner": "REMPLI_AUTOMATIQUEMENT_PAR_GITHUB_ACTIONS",
+        "owner": "nytoxe",
         "repo": "nexhub",
         "releaseType": "release"
       }
