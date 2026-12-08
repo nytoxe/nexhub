@@ -1,6 +1,6 @@
 {
   "name": "nexhub",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "NexHub - Your gaming world. One hub.",
   "main": "dist-electron/main.js",
   "scripts": {
