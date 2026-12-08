@@ -1,0 +1,11 @@
+@tailwind base; @tailwind components; @tailwind utilities;
+body { @apply bg-void text-zinc-200 antialiased; font-family: 'Segoe UI Variable', 'Segoe UI', system-ui, sans-serif; overflow: hidden; }
+.glass { @apply bg-card/70 backdrop-blur border border-white/5 rounded-2xl; }
+.btn { @apply px-4 py-2 rounded-xl text-sm font-semibold transition; }
+.btn-primary { @apply bg-gradient-to-r from-volt to-neon text-black hover:brightness-110; }
+.btn-ghost { @apply bg-white/5 hover:bg-white/10; }
+::-webkit-scrollbar { width: 8px } ::-webkit-scrollbar-thumb { background: #2a2a3a; border-radius: 8px }
+:root { --volt: 139 92 246; --neon: 34 211 238; }
+html.light { filter: invert(1) hue-rotate(180deg); }
+html.noanim *, html.noanim { transition: none !important; animation: none !important; }
+html.opaque .glass { backdrop-filter: none; background: #171722; }
