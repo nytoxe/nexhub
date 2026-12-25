@@ -1,0 +1,32 @@
+name: Release NexHub
+on:
+  push:
+    tags: ['v*']
+permissions:
+  contents: write
+concurrency:
+  group: release
+  cancel-in-progress: false
+jobs:
+  release:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - run: npm ci
+      - name: Vérifier que le tag correspond à la version
+        shell: bash
+        run: |
+          V="v$(node -p "require('./package.json').version")"
+          if [ "$V" != "$GITHUB_REF_NAME" ]; then echo "::error::Tag $GITHUB_REF_NAME différent de la version $V de package.json"; exit 1; fi
+      - name: Pointer les mises à jour vers ce dépôt
+        shell: bash
+        run: node scripts/set-publish.js
+      - run: npm test
+      - run: npm run build
+      - run: npx electron-builder --win nsis --publish always
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
