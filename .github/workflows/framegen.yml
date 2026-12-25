@@ -1,0 +1,19 @@
+name: Test Frame Gen
+on:
+  push:
+    branches: ['**']
+    paths: ['native/framegen/**', '.github/workflows/framegen.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Tester le moteur sur un vrai Windows
+        run: node native/framegen/test-e2e.mjs
