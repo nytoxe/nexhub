@@ -1,0 +1,16 @@
+name: Test FrameBoost
+on:
+  push:
+    branches: ['**']
+    paths: ['frameboost/**', '.github/workflows/frameboost.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: windows-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - shell: pwsh
+        run: ./frameboost/test-e2e.ps1
