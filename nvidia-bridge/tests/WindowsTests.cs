@@ -7,7 +7,7 @@ public class WindowsTests(ITestOutputHelper o)
 {
     [WindowsFact] public void Signature_reelle_puis_falsifiee()
     {
-        var v = new WindowsSignatureVerifier(); var exe = Environment.ProcessPath is { } p && Path.GetFileName(p).Equals("dotnet.exe", StringComparison.OrdinalIgnoreCase) ? p : @"C:\Program Files\dotnet\dotnet.exe"; var s = v.Verify(exe); o.WriteLine($"{exe} : {s}"); Assert.True(s.Valid); Assert.Contains("Microsoft", s.Signer);
+        var v = new WindowsSignatureVerifier(); var exe = Environment.ProcessPath is { } p && Path.GetFileName(p).Equals("dotnet.exe", StringComparison.OrdinalIgnoreCase) ? p : @"C:\Program Files\dotnet\dotnet.exe"; var s = v.Verify(exe); o.WriteLine($"{exe} : {s}"); Assert.True(s.Valid); Assert.True(s.Signer is ".NET" || s.Signer?.Contains("Microsoft") == true, $"Signataire inattendu : {s.Signer}"); // Microsoft signe .NET au nom « .NET »
         using var t = new TempDir(); var b = File.ReadAllBytes(exe); b[b.Length / 2] ^= 0xFF; Assert.False(v.Verify(t.Write("dotnet.exe", b)).Valid); Assert.Equal("Aucune signature", v.Verify(Path.Combine(AppContext.BaseDirectory, "nvbridge-probe.exe")).Detail);
     }
     [WindowsFact] public async Task La_sonde_lit_les_cartes() { var g = await new Probe(Path.Combine(AppContext.BaseDirectory, "nvbridge-probe.exe")).CapsAsync(); foreach (var x in g) o.WriteLine(x.ToString()); Assert.NotEmpty(g); Assert.All(g, x => Assert.True(x.D3d12)); }
