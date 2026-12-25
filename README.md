@@ -38,7 +38,9 @@ Tout passe par GitHub Actions : aucun token à créer, aucun pseudo à écrire d
 
 **Première fois** : double-clic sur `Publier-sur-GitHub.bat`. Il installe Git et GitHub CLI si besoin, te connecte à GitHub dans le navigateur, crée le dépôt public `nexhub`, envoie le code et lance la première release. Après 5-10 min, télécharge `NexHub-Setup-x.y.z.exe` dans l'onglet *Releases* et installe-le.
 
-**Chaque mise à jour** : double-clic sur `Installer-NexHub.bat`. Il installe les dépendances, lance les tests, publie automatiquement la nouvelle version sur GitHub (si tu as modifié quelque chose), puis installe NexHub sur ton PC. Sans modification, il n'y a rien à publier et il réinstalle simplement. Pour publier sans réinstaller : `Publier-Mise-a-jour.bat` (ou `npm run maj`). Il lance les tests, passe à la version suivante (0.2.0 → 0.2.1), pousse sur GitHub ; GitHub construit et publie l'installateur. Les apps installées la proposent au démarrage, toutes les 4 h ou via le bouton.
+**Installer sur ton PC** : double-clic sur `Installer-NexHub.bat`. Il installe les dépendances, lance les tests, crée l'installateur et le lance. Il n'utilise pas GitHub et ne publie rien.
+
+**Publier une mise à jour** : double-clic sur `Publier-Mise-a-jour.bat` (ou `npm run maj`). Il lance les tests, passe à la version suivante (0.2.0 → 0.2.1), pousse sur GitHub ; GitHub construit et publie l'installateur. Les apps installées la proposent au démarrage, toutes les 4 h ou via le bouton.
 
 À savoir :
 - Le dépôt doit rester **public** (sinon les apps ne peuvent pas lire les releases).

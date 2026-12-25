@@ -10,7 +10,7 @@ Lis ce fichier en entier avant de modifier quoi que ce soit. L'utilisateur parle
 - Le zip contient un seul dossier racine `nexhub/`. Exclure : `node_modules/`, `dist/`, `dist-electron/`, `release/`, `.git/`.
 - Avant de livrer : mets à jour la ligne ci-dessous, puis vérifie que `npm run build` et `npm test` passent.
 
-**Dernière livraison : nexhub6.zip**
+**Dernière livraison : nexhub7.zip**
 
 ## 2. Le projet
 
@@ -34,7 +34,8 @@ Commandes : `npm run dev` (développement), `npm run build`, `npm test`, `npm ru
 
 ## 4. Mises à jour et publication (ne pas casser)
 
-- Pipeline : `Installer-NexHub.bat` → tests → `npm version patch` → `git push --follow-tags` → GitHub Actions (`.github/workflows/release.yml`) construit et publie la release → les apps installées se mettent à jour via `electron-updater`.
+- `Installer-NexHub.bat` est **100 % local** (dépendances, tests, installateur, lancement) : ne jamais y remettre de git / GitHub, demande de l'utilisateur.
+- Pipeline de publication : `Publier-Mise-a-jour.bat` (ou `Publier-sur-GitHub.bat` la première fois) → tests → `npm version patch` → `git push --follow-tags` → GitHub Actions (`.github/workflows/release.yml`) construit et publie la release → les apps installées se mettent à jour via `electron-updater`.
 - **Ne modifie pas `version` dans `package.json` à la main** : les scripts `.bat` l'incrémentent. Le tag `vX.Y.Z` doit correspondre à cette version, sinon le workflow échoue.
 - **Ne remplace pas `build.publish.owner` / `repo` à la main** : `scripts/set-publish.js` les remplit (depuis GitHub Actions ou le remote git).
 - Garder `nsis.artifactName` sans espaces (`NexHub-Setup-${version}.${ext}`), sinon la détection des mises à jour casse.
