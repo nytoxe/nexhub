@@ -168,19 +168,22 @@ float3 Sharp(Texture2D<float4> T, float2 uv) {
 }
 float3 Generate(float2 uv) {
   float4 g = Global.Load(int3(0, 0, 0)); float2 mp = uv * mid - 0.5, b = floor(mp), f = mp - b; float2 V = 0; float bestK = 1e9, vis = 0, E = 0;
-  [unroll] for (uint k = 0; k < 4; k++) { // un seul vecteur par pixel : melanger plusieurs mouvements cree le flou
-    int2 o = int2(k & 1, k >> 1); float2 q = o ? f : 1 - f; float4 m = MidFlow.Load(int3(clamp(int2(b) + o, 0, int2(mid) - 1), 0)); float2 v = m.xy / l0;
+  // Les quatre zones voisines bougent pareil (cas courant) : rien a departager, on evite six lectures sur huit.
+  int2 hiM = int2(mid) - 1, bi = int2(b); float4 m0 = MidFlow.Load(int3(clamp(bi, 0, hiM), 0)), m1 = MidFlow.Load(int3(clamp(bi + int2(1, 0), 0, hiM), 0)), m2 = MidFlow.Load(int3(clamp(bi + int2(0, 1), 0, hiM), 0)), m3 = MidFlow.Load(int3(clamp(bi + 1, 0, hiM), 0));
+  float4 same = abs(m1 - m0) + abs(m2 - m0) + abs(m3 - m0); bool one = max(same.x, same.y) < 0.02 && same.w == 0;
+  [loop] for (uint k = 0; k < (one ? 1u : 4u); k++) { // un seul vecteur par pixel : melanger plusieurs mouvements cree le flou
+    int2 o = int2(k & 1, k >> 1); float2 q = o ? f : 1 - f; float4 m = k == 0 ? m0 : k == 1 ? m1 : k == 2 ? m2 : m3; float2 v = m.xy / l0;
     float e = Out(uv - t * v) || Out(uv + (1 - t) * v) ? 0.05 : Dist(ColA.SampleLevel(Lin, uv - t * v, 0).rgb, ColB.SampleLevel(Lin, uv + (1 - t) * v, 0).rgb), s = (m.w != 0 ? min(e, 0.05) : e) + 0.03 * (1 - q.x * q.y);
     if (s < bestK) { bestK = s; V = v; vis = m.w; E = e; }
   }
   float2 ua = uv - t * V, ub = uv + (1 - t) * V; float wb = saturate(t); if (vis > 0.5) wb = 1; else if (vis < -0.5) wb = 0; else wb = lerp(wb, wb < 0.5 ? 0.0 : 1.0, saturate(E * 8));
   if (Out(ub) && !Out(ua)) wb = 0; else if (Out(ua) && !Out(ub)) wb = 1;
-  float3 acc = 0; if (wb > 0.001) acc += Sharp(ColB, ub) * wb; if (wb < 0.999) acc += Sharp(ColA, ua) * (1 - wb);
+  float3 acc = 0; [branch] if (wb > 0.001) acc += Sharp(ColB, ub) * wb; [branch] if (wb < 0.999) acc += Sharp(ColA, ua) * (1 - wb);
   // Interface fixe (texte, viseur, mini-carte) : la garder nette et immobile quand le decor bouge derriere.
   // Reperage : au moins trois points voisins immobiles ET de couleurs contrastees (lettre + contour), alors que la zone est censee bouger.
-  if (dot(V * l0, V * l0) > 0.5) {
+  [branch] if (dot(V * l0, V * l0) > 0.5) {
     float2 px = 1.0 / fullSize; float3 lo = 1, hi = 0, c0 = ColB.SampleLevel(Lin, uv, 0).rgb; float n = 0, s0 = Dist(ColA.SampleLevel(Lin, uv, 0).rgb, c0);
-    if (s0 < 0.03) {
+    [branch] if (s0 < 0.03) {
       [unroll] for (uint i = 0; i < 13; i++) { uint j = i > 0 ? (i - 1) % 4 : 0; float rad = i > 8 ? 4 : i > 4 ? 2 : 1; float2 of = i == 0 ? float2(0, 0) : float2(int(j == 0) - int(j == 1), int(j == 2) - int(j == 3)) * rad;
         float3 x = ColA.SampleLevel(Lin, uv + of * px, 0).rgb, y = ColB.SampleLevel(Lin, uv + of * px, 0).rgb; if (Dist(x, y) < 0.02) { n++; lo = min(lo, y); hi = max(hi, y); } }
       float w = saturate((n - 3) / 3) * smoothstep(0.12, 0.3, dot(hi - lo, 0.3333)) * saturate(3 - s0 * 100); acc = lerp(acc, c0, w);
@@ -190,7 +193,7 @@ float3 Generate(float2 uv) {
   return acc;
 }
 float4 PSFinal(float4 sp : SV_Position, float2 uv : TEXCOORD0) : SV_Target {
-  float3 c; if (flags & 1) c = ColB.SampleLevel(Lin, uv, 0).rgb; else c = Generate(uv);
+  float3 c; [branch] if (flags & 1) c = ColB.SampleLevel(Lin, uv, 0).rgb; else c = Generate(uv);
   if ((flags & 2) && all(uv >= osd.xy) && all(uv < osd.zw)) { float4 o = Osd.SampleLevel(Lin, (uv - osd.xy) / (osd.zw - osd.xy), 0); c = lerp(c * 0.45, o.rgb, o.r); }
   return float4(c, 1);
 }

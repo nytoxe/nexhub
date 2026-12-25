@@ -10,10 +10,13 @@ Check ((Run '--pacingtest').code -eq 0) 'cadence'
 foreach ($q in 'perf', 'balanced') { Check ((Run "--selftest --warp --quality $q" 90).code -eq 0) "image ($q)" }
 
 $demo = Start-Process $exe '--demo 10 --duration 300 --width 400 --height 240' -PassThru; Start-Sleep 2; $h = [U]::FindWindow('FrameBoostDemo', [NullString]::Value); Check ($h -ne 0) 'fenetre de demo trouvee' $h; if ($h -eq 0) { exit 1 }
-foreach ($c in @(@('low', 2, 0, 12), @('mix', 4, 38, 75), @('max', 3, 55, 95))) {
-  $r = Run "--hwnd $h --always --mode $($c[0]) --mult $($c[1]) --quality tiny --warp --duration 6"; $st = @($r.out | Where-Object type -eq 'stats' | Select-Object -Skip 1); $b = Med $st 'base'; $o = Med $st 'out'; $d = Med $st 'delayMs'; ($st | Select-Object -Last 1 | ConvertTo-Json -Compress)
-  Check ($r.code -eq 0 -and $b -gt 8.5) "$($c[0]) x$($c[1]) : jeu capte" "$b FPS"; Check ($o -gt $b * $c[1] * 0.85) "$($c[0]) x$($c[1]) : images affichees" "$o FPS"; Check ($d -ge $c[2] -and $d -le $c[3]) "$($c[0]) x$($c[1]) : attente" "$d ms"
+$slow = Start-Process $exe '--demo 5 --duration 60 --width 260 --height 160' -PassThru; Start-Sleep 2; $slow.Refresh(); $hs = $slow.MainWindowHandle
+# Pas de carte graphique ici, tout est calcule par le processeur : x2 a 10 FPS, puis x3 / x4 / x6 a 5 FPS pour que le calcul tienne dans le temps d'une image.
+foreach ($c in @(@('low', 2, 0, 12, $h, 8.5), @('max', 2, 40, 65, $h, 8.5), @('max', 3, 115, 165, $hs, 4), @('mix', 4, 85, 130, $hs, 4), @('low', 6, 0, 12, $hs, 4))) {
+  $r = Run "--hwnd $($c[4]) --always --mode $($c[0]) --mult $($c[1]) --quality tiny --warp --duration 6"; $st = @($r.out | Where-Object type -eq 'stats' | Select-Object -Skip 1); $b = Med $st 'base'; $o = Med $st 'out'; $d = Med $st 'delayMs'; ($st | Select-Object -Last 1 | ConvertTo-Json -Compress)
+  Check ($r.code -eq 0 -and $b -gt $c[5]) "$($c[0]) x$($c[1]) : jeu capte" "$b FPS"; Check ($o -gt $b * $c[1] * 0.85) "$($c[0]) x$($c[1]) : images affichees" "$o FPS"; Check ($d -ge $c[2] -and $d -le $c[3]) "$($c[0]) x$($c[1]) : attente" "$d ms"
 }
+if (-not $slow.HasExited) { $slow.Kill() }
 $big = Start-Process $exe '--demo 30 --duration 12 --width 900 --height 600' -PassThru; Start-Sleep 2; $hb = $big.MainWindowHandle; if ($hb -eq 0) { $big.Refresh(); $hb = $big.MainWindowHandle }
 $r = Run "--hwnd $hb --always --mode low --mult 4 --quality high --warp --duration 6"; $st = @($r.out | Where-Object type -eq 'stats' | Select-Object -Skip 1); Check ($r.code -eq 0 -and ($st | Measure-Object late -Maximum).Maximum -gt 0) 'surcharge : images ajoutees sautees'; Check ((Med $st 'delayMs') -lt 60) 'surcharge : delai borne' "$(Med $st 'delayMs') ms"; if (-not $big.HasExited) { $big.Kill() }
 
