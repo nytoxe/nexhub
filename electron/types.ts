@@ -11,6 +11,7 @@ export interface Settings {
   minimizeToTray: boolean; autoStart: boolean; notifications: boolean; autoUpdate: boolean; autoDetect: boolean
   supabaseUrl: string; supabaseKey: string
 }
+export interface FrameGenConfig { gpu: 'auto' | 'amd' | 'nvidia' | 'intel'; mult: 2 | 3 | 4 | 5 | 6; mode: 'extra' | 'inter'; quality: 'perf' | 'balanced' | 'high'; osd: boolean; dedupe: boolean }
 export interface Profile {
   pseudo: string; bio: string; avatar: string; bannerHue: number; status: 'online' | 'away' | 'dnd' | 'offline'
   privacy: { showGames: boolean; showPlaytime: boolean; showFriends: boolean; showStats: boolean }

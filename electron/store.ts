@@ -2,9 +2,9 @@
 import { app } from 'electron'
 import fs from 'fs'
 import path from 'path'
-import { Game, GameProfile, HistoryEntry, Profile, SessionReport, Settings } from './types'
+import { FrameGenConfig, Game, GameProfile, HistoryEntry, Profile, SessionReport, Settings } from './types'
 
-export interface Data { games: Game[]; settings: Settings; profile: Profile; history: HistoryEntry[]; gameProfiles: GameProfile[]; sessions: SessionReport[]; session?: string }
+export interface Data { games: Game[]; settings: Settings; profile: Profile; history: HistoryEntry[]; gameProfiles: GameProfile[]; sessions: SessionReport[]; session?: string; framegen?: FrameGenConfig }
 export const defaultSettings = (): Settings => ({
   language: 'fr', minimizeOnLaunch: false, steamPath: 'C:\\Program Files (x86)\\Steam', epicManifests: 'C:\\ProgramData\\Epic\\EpicGamesLauncher\\Data\\Manifests',
   theme: 'dark', accent: '#8b5cf6', animations: true, transparency: true, minimizeToTray: false, autoStart: false, notifications: true, autoUpdate: true, autoDetect: true,

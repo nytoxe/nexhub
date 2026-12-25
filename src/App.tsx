@@ -9,6 +9,7 @@ import FindPlayers from './pages/FindPlayers'
 import Settings from './pages/Settings'
 import Soon from './pages/Soon'
 import Booster from './pages/Booster'
+import FrameGen from './pages/FrameGen'
 import Tools from './pages/Tools'
 import Monitor from './pages/Monitor'
 import Profiles from './pages/Profiles'
@@ -19,7 +20,7 @@ import UpdateButton from './UpdateButton'
 const GROUPS = [
   { label: 'Jeux', icon: '🎮', items: ['My Games', 'Store & Discovery', 'Game Profiles', 'Statistics'] },
   { label: 'Social', icon: '👥', items: ['Friends', 'Find Players', 'Messages', 'Communities', 'Tournaments'] },
-  { label: 'PC', icon: '⚡', items: ['Booster', 'PC Dashboard', 'PC Tools'] },
+  { label: 'PC', icon: '⚡', items: ['Frame Gen', 'Booster', 'PC Dashboard', 'PC Tools'] },
   { label: 'Moi', icon: '👤', items: ['Account', 'Settings'] }
 ] as const
 type Page = 'Home' | typeof GROUPS[number]['items'][number]
@@ -71,6 +72,7 @@ export default function App() {
       case 'Find Players': return <FindPlayers />
       case 'Statistics': return <Stats games={games} />
       case 'Booster': return <Booster notify={notify} />
+      case 'Frame Gen': return <FrameGen notify={notify} />
       case 'PC Dashboard': return <Monitor />
       case 'PC Tools': return <Tools notify={notify} />
       case 'Game Profiles': return <Profiles games={games} notify={notify} />

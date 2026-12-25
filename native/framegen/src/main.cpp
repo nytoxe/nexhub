@@ -21,7 +21,7 @@ static DWORD WINAPI stdinThread(LPVOID) { char c; DWORD n; HANDLE h = GetStdHand
 static LRESULT CALLBACK ovProc(HWND w, UINT m, WPARAM a, LPARAM b) { if (m == WM_NCHITTEST) return HTTRANSPARENT; if (m == WM_MOUSEACTIVATE) return MA_NOACTIVATE; return DefWindowProcW(w, m, a, b); }
 
 struct Opt { HWND hwnd = nullptr; bool foreground = false, osd = true, dedupe = false, always = false, warp = false; int mult = 2; std::string mode = "extra", gpu = "auto", quality = "balanced", dump; double duration = 0; };
-static Quality qual(const std::string& s) { return s == "perf" ? Quality::Perf : s == "high" ? Quality::High : Quality::Balanced; }
+static Quality qual(const std::string& s) { return s == "perf" ? Quality::Perf : s == "high" ? Quality::High : s == "tiny" ? Quality::Tiny : Quality::Balanced; }
 
 /** Fenetre transparente aux clics, au premier plan, avec presentation DirectComposition (faible latence). */
 class Overlay {
@@ -70,9 +70,9 @@ static int live(Opt o) {
   RoInitialize(RO_INIT_MULTITHREADED); raiseGpuPriority(); timeBeginPeriod(1);
   std::string note; GpuInfo g = pickGpu(o.gpu, o.hwnd, note); Engine e; e.init(g.adapter.Get(), o.warp); Overlay ov(e); Counter cnt(e); wgc::Capture cap; cap.start(e.dev.Get(), o.hwnd);
   Pacer pc; pc.lowLatency = o.mode != "inter"; pc.mult = o.mult; pc.refreshHz = refreshOf(o.hwnd);
-  char b[1024]; snprintf(b, sizeof b, "{\"type\":\"started\",\"gpu\":%s,\"vendor\":\"%s\",\"title\":%s,\"exe\":%s,\"hz\":%.0f,\"note\":%s}", jstr(g.name).c_str(), g.vendor.c_str(), jstr(titleOf(o.hwnd)).c_str(), jstr(exeOf(o.hwnd)).c_str(), pc.refreshHz, jstr(note).c_str()); emit(b);
+  char b[1024]; snprintf(b, sizeof b, "{\"type\":\"started\",\"hwnd\":%llu,\"gpu\":%s,\"vendor\":\"%s\",\"title\":%s,\"exe\":%s,\"hz\":%.0f,\"note\":%s}", (unsigned long long)(uintptr_t)o.hwnd, jstr(g.name).c_str(), g.vendor.c_str(), jstr(titleOf(o.hwnd)).c_str(), jstr(exeOf(o.hwnd)).c_str(), pc.refreshHz, jstr(note).c_str()); emit(b);
   HANDLE timer = CreateWaitableTimerExW(nullptr, nullptr, 2 /* haute resolution */, TIMER_ALL_ACCESS); if (!timer) timer = CreateWaitableTimerW(nullptr, FALSE, nullptr);
-  std::vector<Slot> slots; size_t si = 0; double t0 = nowMs(), statT = t0, posT = 0; int frames = 0, shown = 0, gen = 0, have = 0; std::vector<double> delays; double stamp = 0; RECT box{}; bool active = false; UINT W = 0, H = 0;
+  std::vector<Slot> slots; size_t si = 0; double t0 = nowMs(), statT = t0, posT = 0; int frames = 0, shown = 0, gen = 0, late = 0, have = 0; std::vector<double> delays; double stamp = 0; RECT box{}; bool active = false; UINT W = 0, H = 0;
   auto place = [&]() -> bool { // suit la fenetre du jeu ; faux si rien a afficher
     if (!IsWindow(o.hwnd)) { emit("{\"type\":\"ended\",\"reason\":\"closed\"}"); g_quit = true; return false; }
     HWND fg = GetForegroundWindow(); bool on = !IsIconic(o.hwnd) && IsWindowVisible(o.hwnd) && (o.always || (fg && (fg == o.hwnd || rootOf(fg) == rootOf(o.hwnd))));
@@ -94,21 +94,22 @@ static int live(Opt o) {
         int ox = std::clamp<int>(p.x - ext.left, 0, d.Width - 1), oy = std::clamp<int>(p.y - ext.top, 0, d.Height - 1); if (W >= d.Width) ox = 0; if (H >= d.Height) oy = 0; // sans bordure : aucun decalage
         D3D11_BOX bx{ (UINT)ox, (UINT)oy, 0, std::min<UINT>(d.Width, ox + W), std::min<UINT>(d.Height, oy + H), 1 }; e.ctx->CopySubresourceRegion(e.incoming(), 0, 0, 0, 0, tx.Get(), 0, &bx); wgc::Capture::release(fr);
         if (!(o.dedupe && have && e.incomingIsDuplicate())) {
-          e.push(); have++; frames++; stamp = st; auto s = pc.onFrame(st, nowMs()); slots = have < 2 ? std::vector<Slot>{ { nowMs(), 1.0f } } : s; si = 0; bool flow = false;
+          bool behind = e.pending() > 1; // carte saturee : on affiche la vraie image et on renonce aux images ajoutees
+          e.push(); have++; frames++; stamp = st; auto s = pc.onFrame(st, nowMs()); if (behind) late += (int)s.size() - 1; slots = have < 2 || behind ? std::vector<Slot>{ { nowMs(), 1.0f } } : s; si = 0; bool flow = false;
           if (slots[0].t == 1.0f && slots[0].due <= nowMs()) { ov.present(1.0f); ov.show(true); shown++; delays.push_back(nowMs() - stamp); si = 1; } // vraie image d'abord : le calcul ne la retarde pas
-          for (size_t i = si; i < slots.size(); i++) flow |= slots[i].t != 1.0f; if (flow) { e.computeFlow(); e.ctx->Flush(); }
+          for (size_t i = si; i < slots.size(); i++) flow |= slots[i].t != 1.0f; if (flow) { e.computeFlow(); e.fence(); }
         }
       } else wgc::Capture::release(fr);
     }
     now = nowMs(); if (active && si < slots.size() && now >= slots[si].due - 0.15) {
       while (si + 1 < slots.size() && now >= slots[si + 1].due) si++; // en retard : on saute, on n'empile jamais
-      float t = slots[si].t; ov.present(t); ov.show(true); shown++; if (t == 1.0f) delays.push_back(nowMs() - stamp); else gen++; si++;
+      float t = slots[si].t; if (t != 1.0f && e.pending() > 1) late++; else { ov.present(t); e.fence(); ov.show(true); shown++; if (t == 1.0f) delays.push_back(nowMs() - stamp); else gen++; } si++;
     }
     if (now - statT >= 1000) {
       double s = (now - statT) / 1000; statT = now; e.flowTimer.poll(e.ctx.Get()); e.genTimer.poll(e.ctx.Get()); double dl = -1; if (!delays.empty()) { std::nth_element(delays.begin(), delays.begin() + delays.size() / 2, delays.end()); dl = delays[delays.size() / 2]; } delays.clear();
-      if (active) { snprintf(b, sizeof b, "{\"type\":\"stats\",\"base\":%.1f,\"out\":%.1f,\"gen\":%.1f,\"mult\":%d,\"delayMs\":%.1f,\"flowMs\":%.2f,\"genMs\":%.2f,\"hz\":%.0f,\"w\":%u,\"h\":%u}", frames / s, shown / s, gen / s, pc.effective, dl, e.flowTimer.ms(), e.genTimer.ms(), pc.refreshHz, W, H); emit(b);
+      if (active) { snprintf(b, sizeof b, "{\"type\":\"stats\",\"base\":%.1f,\"out\":%.1f,\"gen\":%.1f,\"mult\":%d,\"delayMs\":%.1f,\"flowMs\":%.2f,\"genMs\":%.2f,\"late\":%.1f,\"hz\":%.0f,\"w\":%u,\"h\":%u}", frames / s, shown / s, gen / s, pc.effective, dl, e.flowTimer.ms(), e.genTimer.ms(), late / s, pc.refreshHz, W, H); emit(b);
         if (o.osd) { wchar_t w[64]; swprintf(w, 64, L"%.0f \u2192 %.0f FPS", frames / s, shown / s); cnt.text(w); } else e.setOsd(nullptr, 0, 0, 0, 0); }
-      frames = shown = gen = 0;
+      frames = shown = gen = late = 0;
     }
   }
   ov.show(false); cap.stop(); emit("{\"type\":\"stopped\"}"); return 0;

@@ -14,6 +14,7 @@
 #include <cmath>
 #include <cstdio>
 #include <cstdint>
+#include <deque>
 #include <string>
 #include <vector>
 using Microsoft::WRL::ComPtr;

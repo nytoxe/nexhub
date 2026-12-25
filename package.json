@@ -7,7 +7,7 @@
     "dev": "tsc -p tsconfig.electron.json && concurrently -k \"vite\" \"wait-on tcp:5173 && electron .\"",
     "build": "tsc -p tsconfig.electron.json && vite build",
     "dist": "npm run build && electron-builder --win nsis --publish never",
-    "test": "tsc -p tsconfig.electron.json && node --test dist-electron/tests/booster.test.js",
+    "test": "tsc -p tsconfig.electron.json && node --test dist-electron/tests/booster.test.js dist-electron/tests/framegen.test.js",
     "maj": "npm version patch && git push --follow-tags",
     "predist": "node scripts/set-publish.js"
   },
@@ -38,6 +38,12 @@
     "files": [
       "dist/**",
       "dist-electron/**"
+    ],
+    "extraResources": [
+      {
+        "from": "native/framegen/bin",
+        "to": "framegen"
+      }
     ],
     "win": {
       "target": "nsis"

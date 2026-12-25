@@ -4,8 +4,9 @@ const inv = (c: string, ...a: unknown[]) => ipcRenderer.invoke(c, ...a)
 const CHANNELS = new Set(['sys:info', 'sys:sample', 'sys:processes', 'sys:startup', 'sys:startupSet', 'sys:services', 'sys:storage', 'sys:apps', 'sys:drivers', 'sys:net', 'sys:tempInfo', 'sys:cleanTemp', 'sys:openLink', 'app:admin',
   'boost:modes', 'boost:scan', 'boost:apply', 'boost:history', 'boost:restore', 'prof:list', 'prof:save', 'prof:delete', 'prof:apply', 'prof:revert', 'game:current',
   'acct:state', 'acct:signUp', 'acct:signIn', 'acct:signOut', 'acct:signOutAll', 'acct:recover', 'acct:password', 'acct:pseudo', 'me:get', 'me:set', 'me:public', 'me:export', 'me:resetLocal',
-  'adv:cacheSize', 'adv:clearCache', 'adv:logs', 'adv:openLogs', 'adv:resetSettings', 'adv:sysinfo', 'adv:diag', 'adv:repair'])
-const EVENTS = new Set(['scan:progress', 'game:active', 'game:ended', 'update:status'])
+  'adv:cacheSize', 'adv:clearCache', 'adv:logs', 'adv:openLogs', 'adv:resetSettings', 'adv:sysinfo', 'adv:diag', 'adv:repair',
+  'fg:state', 'fg:config', 'fg:windows', 'fg:start', 'fg:stop', 'fg:demo'])
+const EVENTS = new Set(['scan:progress', 'game:active', 'game:ended', 'update:status', 'fg:status'])
 contextBridge.exposeInMainWorld('nexhub', {
   listGames: () => inv('games:list'), scanGames: () => inv('games:scan'), addGame: () => inv('games:add'),
   launch: (id: string) => inv('games:launch', id), toggleFavorite: (id: string) => inv('games:toggleFavorite', id), removeGame: (id: string) => inv('games:remove', id),

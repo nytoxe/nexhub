@@ -2,7 +2,7 @@ name: Test Frame Gen
 on:
   push:
     branches: ['**']
-    paths: ['native/framegen/**', '.github/workflows/framegen.yml']
+    paths: ['native/framegen/**', 'electron/framegen.ts', '.github/workflows/framegen.yml']
   workflow_dispatch:
 permissions:
   contents: read
@@ -15,5 +15,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 20
+      - run: npm ci --ignore-scripts && npx tsc -p tsconfig.electron.json
+        shell: bash
       - name: Tester le moteur sur un vrai Windows
         run: node native/framegen/test-e2e.mjs

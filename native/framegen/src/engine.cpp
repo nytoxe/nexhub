@@ -69,7 +69,7 @@ Tex Engine::make(UINT w, UINT h, DXGI_FORMAT f, UINT bind) {
 void Engine::resize(UINT w, UINT h, Quality q) {
   W = w; H = h; cur = 0; lumaPending = false; lv.clear(); unbind();
   const UINT rw = D3D11_BIND_SHADER_RESOURCE | D3D11_BIND_UNORDERED_ACCESS;
-  UINT target = q == Quality::High ? 720 : q == Quality::Balanced ? 540 : 360; double s = std::min(1.0, (double)target / std::min(w, h));
+  UINT target = q == Quality::High ? 720 : q == Quality::Balanced ? 540 : q == Quality::Perf ? 360 : 96; double s = std::min(1.0, (double)target / std::min(w, h));
   UINT lw = std::max(32u, (UINT)std::lround(w * s)) & ~7u, lh = std::max(32u, (UINT)std::lround(h * s)) & ~7u;
   for (auto& c : col) c = make(w, h, DXGI_FORMAT_B8G8R8A8_UNORM, D3D11_BIND_SHADER_RESOURCE | D3D11_BIND_RENDER_TARGET);
   while (true) {
@@ -104,6 +104,8 @@ bool Engine::incomingIsDuplicate() {
   ctx->CopyResource(diffRead.Get(), diff.t.Get()); D3D11_MAPPED_SUBRESOURCE m; if (FAILED(ctx->Map(diffRead.Get(), 0, D3D11_MAP_READ, 0, &m))) return false;
   UINT v = *(UINT*)m.pData; ctx->Unmap(diffRead.Get(), 0); return v < 300; // ~ 1 niveau sur 255
 }
+void Engine::fence() { D3D11_QUERY_DESC d{ D3D11_QUERY_EVENT, 0 }; ComPtr<ID3D11Query> q; if (SUCCEEDED(dev->CreateQuery(&d, &q))) { ctx->End(q.Get()); fences.push_back(q); } ctx->Flush(); }
+int Engine::pending() { BOOL b; while (!fences.empty() && ctx->GetData(fences.front().Get(), &b, sizeof b, D3D11_ASYNC_GETDATA_DONOTFLUSH) != S_FALSE) fences.pop_front(); return (int)fences.size(); }
 void Engine::push() { cur ^= 1; if (!lumaPending) lumaPyramid(cur); lumaPending = false; unbind(); }
 void Engine::computeFlow() {
   flowTimer.begin(ctx.Get()); int a = cur ^ 1, b = cur; CB c = base();

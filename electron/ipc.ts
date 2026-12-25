@@ -1,8 +1,10 @@
-import { app, BrowserWindow, dialog, ipcMain, safeStorage, session, shell } from 'electron'
+import { app, BrowserWindow, dialog, globalShortcut, ipcMain, safeStorage, session, shell } from 'electron'
 import fs from 'fs'
 import os from 'os'
+import path from 'path'
 import { Account, Sess } from './account'
 import { GameWatcher } from './gamewatch'
+import { defaultFrameGen, FrameGen, mergeConfig, validHwnd } from './framegen'
 import { applyPlan, applyRestore, MODES, ModeId, PlanItem, runScan } from './booster/modes'
 import { NEVER_DO, GuardError } from './booster/guard'
 import * as A from './booster/actions'
@@ -169,6 +171,19 @@ export function registerIpc(ctx: { getWin: () => BrowserWindow | null; syncTray:
   const syncWatcher = () => (load().settings.autoDetect ? watcher.start() : watcher.stop())
   syncWatcher(); h('game:current', () => watcher.activeGame())
   app.on('before-quit', () => { void revertPower() })
+
+  // ---- Génération d'images (moteur natif séparé, voir native/framegen) ----
+  const fgExe = app.isPackaged ? path.join(process.resourcesPath, 'framegen', 'nexhub-framegen.exe') : path.join(__dirname, '../native/framegen/bin/nexhub-framegen.exe')
+  const fg = new FrameGen(fgExe, s => send('fg:status', s)); const fgCfg = () => mergeConfig(load().framegen ?? defaultFrameGen(), null)
+  const fgStart = (target: number | null) => { log(`framegen: x${fgCfg().mult} ${fgCfg().mode} ${fgCfg().gpu}`); return fg.start(fgCfg(), target) }
+  const hotkey = globalShortcut.register('Control+Alt+G', () => { if (fg.status.running) void fg.stop(); else if (!ctx.getWin()?.isFocused()) void fgStart(null) })
+  h('fg:state', async () => ({ config: fgCfg(), status: fg.status, available: fg.available(), hotkey, gpus: await fg.gpus() }))
+  h('fg:config', async (p: unknown) => { load().framegen = mergeConfig(fgCfg(), p); save(); if (fg.status.running && fg.status.hwnd) await fgStart(fg.status.hwnd); return { ok: true, config: fgCfg() } })
+  h('fg:windows', () => fg.windows(path.basename(process.execPath)))
+  h('fg:start', (hwnd: unknown) => validHwnd(hwnd) ? fgStart(hwnd) : { ok: false, error: 'fenêtre invalide' })
+  h('fg:stop', async () => { await fg.stop(); return { ok: true } })
+  h('fg:demo', () => fg.demo() ? { ok: true } : { ok: false, error: 'Démo disponible sous Windows uniquement' })
+  app.on('will-quit', () => { globalShortcut.unregisterAll(); fg.dispose() })
 
   // ---- Avancé ----
   h('adv:cacheSize', async () => session.defaultSession.getCacheSize())

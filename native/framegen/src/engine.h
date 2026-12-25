@@ -3,7 +3,7 @@
 #include "common.h"
 
 struct Tex { ComPtr<ID3D11Texture2D> t; ComPtr<ID3D11ShaderResourceView> srv; ComPtr<ID3D11UnorderedAccessView> uav; ComPtr<ID3D11RenderTargetView> rtv; UINT w = 0, h = 0; };
-enum class Quality { Perf, Balanced, High };
+enum class Quality { Tiny /* tests sans carte graphique */, Perf, Balanced, High };
 struct GpuInfo { ComPtr<IDXGIAdapter1> adapter; std::string name, vendor; UINT vendorId; SIZE_T vram; bool software; };
 
 std::vector<GpuInfo> listGpus();
@@ -28,6 +28,8 @@ public:
   void push();
   /** Vrai si l'image recue dans incoming() est identique a B (image en double). Attend le GPU. */
   bool incomingIsDuplicate();
+  /** Marque la fin d'un lot de calcul ; pending() = lots que la carte n'a pas encore finis. */
+  void fence(); int pending();
   void computeFlow();                                     // mouvement A -> B
   void render(ID3D11RenderTargetView* rtv, float t);      // t = 1 : vraie image B
   void setOsd(ID3D11ShaderResourceView* srv, float x0, float y0, float x1, float y1) { osdSrv = srv; osd[0] = x0; osd[1] = y0; osd[2] = x1; osd[3] = y1; }
@@ -40,7 +42,7 @@ private:
   std::vector<Level> lv; Tex col[2], splat, midT, global, diff; ComPtr<ID3D11Texture2D> diffRead;
   ComPtr<ID3D11Buffer> cb; ComPtr<ID3D11SamplerState> lin; ComPtr<ID3D11VertexShader> vs; ComPtr<ID3D11PixelShader> ps; ComPtr<ID3D11RasterizerState> rs;
   ComPtr<ID3D11ComputeShader> csLuma, csDown, csFlow, csMedian, csGlobal, csSplat, csRefine, csDiff;
-  ComPtr<ID3D11ShaderResourceView> osdSrv; float osd[4]{};
+  ComPtr<ID3D11ShaderResourceView> osdSrv; float osd[4]{}; std::deque<ComPtr<ID3D11Query>> fences;
   void lumaPyramid(int i); CB base(); void set(const CB& c); void unbind();
   void run(ID3D11ComputeShader* s, std::initializer_list<ID3D11ShaderResourceView*> in, std::initializer_list<ID3D11UnorderedAccessView*> out, UINT w, UINT h);
 };
