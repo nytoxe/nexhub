@@ -1,0 +1,6 @@
+bin/
+obj/
+!native/probe/bin/
+publish/
+release/
+*.7z
