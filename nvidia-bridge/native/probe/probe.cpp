@@ -111,6 +111,7 @@ static void saveBmp(const std::wstring& path, const Image& im) {
 
 struct Opt { int adapter = -1; bool warp = false; int outW = 1280, outH = 720, frames = 48; float ratio = 2, pan = 0, sign = -1; std::wstring dump; };
 
+static LONG WINAPI onCrash(EXCEPTION_POINTERS* e);
 static int ngxTest(const Opt& o) {
   int W = o.outW, H = o.outH, w = (int)std::lround(W / o.ratio), h = (int)std::lround(H / o.ratio);
   ComPtr<IDXGIFactory4> f; HRESULT hr = CreateDXGIFactory1(IID_PPV_ARGS(&f)); if (FAILED(hr)) return fail("dxgi", hex(hr));
@@ -138,6 +139,7 @@ static int ngxTest(const Opt& o) {
   if (!init || !getCaps || !create || !eval) return fail("ngx", "Interface DLSS incomplete dans " + utf8(mod));
   wchar_t dir[MAX_PATH]{}; GetModuleFileNameW(nullptr, dir, MAX_PATH); *wcsrchr(dir, L'\\') = 0; const wchar_t* pl[] = { dir };
   NgxCommon common{}; common.paths = { pl, 1 };
+  SetUnhandledExceptionFilter(onCrash); // le moteur a pu installer le sien
   unsigned r = init(0x4E564252, dir, dev.Get(), NGX_SDK, &common); if (r != NGX_OK) return fail("ngx", "Initialisation refusee " + hex(r));
   NgxParams* P = nullptr; r = getCaps(&P); if (r != NGX_OK || !P) return fail("ngx", "Parametres refuses " + hex(r));
   int avail = 0; P->getI("SuperSampling.Available", &avail);
@@ -204,7 +206,17 @@ static int ngxTest(const Opt& o) {
   stage("done", good); return good ? 0 : 3;
 }
 
+// Plantage dans le moteur ou le pilote : on dit ou, puis on s'arrete.
+static LONG WINAPI onCrash(EXCEPTION_POINTERS* e) {
+  void* at = e->ExceptionRecord->ExceptionAddress; HMODULE m = nullptr; wchar_t n[MAX_PATH] = L"?";
+  if (GetModuleHandleExW(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT, (LPCWSTR)at, &m)) GetModuleFileNameW(m, n, MAX_PATH);
+  const wchar_t* b = wcsrchr(n, L'\\'); std::string mod = utf8(b ? b + 1 : n);
+  stage("crash", false, fmt("\"error\":\"Plantage %s dans %s\",\"offset\":\"0x%llX\"", hex((HRESULT)e->ExceptionRecord->ExceptionCode).c_str(), esc(mod).c_str(), (unsigned long long)((uintptr_t)at - (uintptr_t)m)));
+  TerminateProcess(GetCurrentProcess(), 4); return EXCEPTION_EXECUTE_HANDLER;
+}
+
 int wmain(int c, wchar_t** v) {
+  SetUnhandledExceptionFilter(onCrash);
   SetErrorMode(SEM_FAILCRITICALERRORS | SEM_NOGPFAULTERRORBOX); // pas de fenetre d'erreur : l'application lit le code de sortie
   Opt o; std::wstring mode;
   for (int i = 1; i < c; i++) { std::wstring a = v[i]; auto num = [&] { return i + 1 < c ? _wtof(v[++i]) : 0.0; };

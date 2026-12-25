@@ -30,11 +30,15 @@ jobs:
         run: |
           P=native/probe/bin/nvbridge-probe.exe
           mkdir sans && cp $P sans/ && (sans/nvbridge-probe.exe --ngx-test --warp || echo "attendu : code $?")
-          for u in fsr31 xess fsr22; do for s in -1 1; do
-            d="t-$u$s"; cp -r opti $d; mv $d/OptiScaler.dll $d/dxgi.dll; cp $P $d/
-            sed -i "s/^Dx12Upscaler=auto/Dx12Upscaler=$u/; s/^LogToFile=auto/LogToFile=true/; s/^LogLevel=auto/LogLevel=2/" $d/OptiScaler.ini
-            echo "=== $u signe $s"; (cd $d && timeout 100 ./nvbridge-probe.exe --ngx-test --warp --width 960 --height 540 --jitter-sign $s --dump img || echo "code $?"); ls $d/*.log $d/img || true; grep -iE "upscaler|error|fsr" $d/*.log | head -25 || true
-          done; done
+          essai() { # nom upscaler autres-reglages-sed
+            d="t-$1"; cp -r opti $d; mv $d/OptiScaler.dll $d/dxgi.dll; cp $P $d/
+            sed -i "s/^Dx12Upscaler=auto/Dx12Upscaler=$2/; s/^LogToFile=auto/LogToFile=true/; s/^LogLevel=auto/LogLevel=0/; s/^LogAsync=auto/LogAsync=false/; $3" $d/OptiScaler.ini
+            [ -n "${4:-}" ] && (cd $d && rm -f $4)
+            echo "=== $1"; (cd $d && timeout 100 ./nvbridge-probe.exe --ngx-test --warp --width 960 --height 540 ${5:-} --dump img || echo "code $?"); grep -vE "Hook|LoadLib|GetProc|Config::" $d/OptiScaler.log | tail -14 | cut -c1-240; }
+          F=amd_fidelityfx_upscaler_dx12.dll
+          essai defaut fsr31 "" & essai sansmaj fsr31 "s/^Fsr4Update=auto/Fsr4Update=false/" & wait
+          essai noamdxc fsr31 "s/^Fsr4Update=auto/Fsr4Update=false/; s/^Fsr4DoNotLoadAmdxc64=auto/Fsr4DoNotLoadAmdxc64=true/" & essai sansffx2 fsr31 "s/^Fsr4Update=auto/Fsr4Update=false/" "$F" & wait
+          essai lite fsr31 "s/^Fsr4Update=auto/Fsr4Update=true/; s/^Fsr4ForceEnableInt8=auto/Fsr4ForceEnableInt8=3/; s/^Fsr4EnableWatermark=auto/Fsr4EnableWatermark=true/" & essai pan xess "" "" "--pan 3" & wait
       - uses: actions/upload-artifact@v4
         if: always()
         with:
