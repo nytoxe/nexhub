@@ -4,3 +4,4 @@
 *.cso binary
 *.exe binary
 *.sh text eol=lf
+LISEZMOI.txt text eol=crlf
