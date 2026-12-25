@@ -6,6 +6,7 @@
 #include <roapi.h>
 #include <winstring.h>
 #include <dwmapi.h>
+#include <atomic>
 
 namespace wgc {
 struct Size { INT32 w, h; };
@@ -32,11 +33,11 @@ static const GUID IID_Item = { 0x79c3f95b, 0x31f7, 0x4ec2, { 0xa4, 0x64, 0x63, 0
 
 /** Signale un evenement Windows a chaque nouvelle image (delegue TypedEventHandler). */
 struct Handler final : IUnknown {
-  LONG refs = 1; HANDLE ev; explicit Handler(HANDLE e) : ev(e) {}
+  LONG refs = 1; std::atomic<double> arrived{ 0 }; HANDLE ev; explicit Handler(HANDLE e) : ev(e) {}
   HRESULT STDMETHODCALLTYPE QueryInterface(REFIID r, void** p) override { if (r == IID_IUnknown || r == IID_Agile || r == IID_Handler) { *p = this; AddRef(); return S_OK; } *p = nullptr; return E_NOINTERFACE; }
   ULONG STDMETHODCALLTYPE AddRef() override { return InterlockedIncrement(&refs); }
   ULONG STDMETHODCALLTYPE Release() override { LONG n = InterlockedDecrement(&refs); if (!n) delete this; return n; }
-  virtual HRESULT STDMETHODCALLTYPE Invoke(IUnknown*, IInspectable*) { SetEvent(ev); return S_OK; }
+  virtual HRESULT STDMETHODCALLTYPE Invoke(IUnknown*, IInspectable*) { arrived = nowMs(); SetEvent(ev); return S_OK; }
 };
 
 class Capture {
@@ -60,6 +61,8 @@ public:
     ComPtr<ISpanProp> s; if (SUCCEEDED(session->QueryInterface(IID_Session5, (void**)s.GetAddressOf()))) s->put(10000);        // 1 ms : pas de plafond de FPS
     check(session->StartCapture(), "Démarrage de la capture");
   }
+  /** Heure a laquelle Windows a livre la derniere image (0 si inconnue). */
+  double arrivedMs() const { return handler && !polling ? handler->arrived.load() : 0; }
   /** Derniere image disponible (les plus anciennes sont jetees : jamais de file d'attente). stampMs = heure d'affichage du jeu. */
   bool latest(ComPtr<ID3D11Texture2D>& tex, ComPtr<IFrame>& keep, double& stampMs, int& count) {
     count = 0; ComPtr<IFrame> f, l; while (pool && pool->TryGetNextFrame(f.ReleaseAndGetAddressOf()) == S_OK && f) { release(l); l = f; count++; } if (!l) return false;

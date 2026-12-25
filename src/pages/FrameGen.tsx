@@ -37,7 +37,7 @@ export default function FrameGen({ notify }: { notify: (m: string) => void }) {
             <div className="bg-white/5 rounded-xl p-3">Délai du moteur<br /><b>{x.delayMs >= 0 ? `${x.delayMs} ms` : 'indisponible'}</b></div>
             <div className="bg-white/5 rounded-xl p-3">Calcul par image du jeu<br /><b>{x.genMs || x.flowMs ? `${(x.flowMs + x.genMs * (x.mult - 1)).toFixed(1)} ms` : 'indisponible'}</b></div>
             <div className="bg-white/5 rounded-xl p-3">Multiplicateur réel<br /><b>x{x.mult}</b> sur écran {x.hz} Hz</div></div>
-          <p className="text-xs text-zinc-500 mt-2">Valeurs mesurées en direct. Le délai va de l'image du jeu à son envoi à l'écran ; Windows ajoute ensuite le temps d'affichage normal.</p>
+          <p className="text-xs text-zinc-500 mt-2">Valeurs mesurées en direct. Le délai du moteur va de la réception de l'image à son envoi à l'écran. L'affichage par-dessus le jeu coûte en plus environ un rafraîchissement d'écran, soit {(1000 / x.hz).toFixed(0)} ms sur le tien.</p>
           {x.late > x.gen * 0.1 && x.late > 2 && <div className="mt-2"><Notice tone="warn">Ta carte graphique est saturée : {Math.round(x.late)} images ajoutées sautées par seconde. Choisis « Rapide », baisse le multiplicateur ou limite les FPS du jeu.</Notice></div>}
           {x.mult < c.mult && <div className="mt-2"><Notice tone="warn">Ton écran affiche {x.hz} images par seconde au maximum : x{c.mult} n'y serait pas visible, le moteur utilise x{x.mult}.</Notice></div>}</>
           : <p className="text-sm text-zinc-400 mt-2">{s.phase === 'paused' ? 'Clique dans la fenêtre du jeu : la génération reprend toute seule.' : 'En attente des images du jeu…'}</p>}

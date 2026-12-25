@@ -21,7 +21,7 @@ await new Promise(r => setTimeout(r, 2000))
 const win = (once('--list').out[0] ?? []).find?.(w => w.title.includes('Démo')); check(!!win, 'liste des fenêtres', JSON.stringify(win ?? once('--list').out))
 if (win) {
   const run = (mode, mult, shot, heavy) => new Promise(done => {
-    const p = spawn(exe, ['--hwnd', String(win.hwnd), '--always', '--parent', '--mode', mode, '--mult', String(mult), '--quality', warp.length && !heavy ? 'tiny' : 'perf', ...warp], { stdio: ['pipe', 'pipe', 'inherit'] }); let s = ''
+    const p = spawn(exe, ['--hwnd', String(heavy ?? win.hwnd), '--always', '--parent', '--mode', mode, '--mult', String(mult), '--quality', warp.length && !heavy ? 'tiny' : 'perf', ...warp], { stdio: ['pipe', 'pipe', 'inherit'] }); let s = ''
     p.stdout.on('data', d => { s += d }); let img
     if (shot) setTimeout(() => { try { img = execFileSync('powershell', ['-NoProfile', '-Command', SHOT], { encoding: 'utf8' }).trim() } catch (e) { img = String(e) } }, 3500)
     setTimeout(() => p.stdin.write('q'), 6000); const kill = setTimeout(() => p.kill(), 10000); p.on('exit', code => { clearTimeout(kill); done({ code, out: lines(s), img }) })
@@ -37,7 +37,9 @@ if (win) {
     if (r.img !== undefined) check(Number(r.img) > 60, 'compteur visible à l\'écran', `${r.img} pixels`)
   }
   if (warp.length) { // surcharge volontaire (calcul lourd sans carte) : des images ajoutees sautent, le delai reste borne, l'arret reste propre
-    const r = await run('extra', 4, false, true), st = r.out.filter(x => x.type === 'stats').slice(1); console.log(JSON.stringify(st)); check(r.code === 0 && st.length > 1, 'surcharge : arrêt propre'); check(Math.max(...st.map(x => x.delayMs)) < 100, 'surcharge : délai borné')
+    const big = spawn(exe, ['--demo', '30', '--duration', '30', '--width', '900', '--height', '600'], { stdio: 'ignore' }); await new Promise(r => setTimeout(r, 1500))
+    const w = once('--list').out[0].find(x => x.title.includes('30 FPS')), r = await run('extra', 4, false, w.hwnd), st = r.out.filter(x => x.type === 'stats').slice(1); big.kill(); console.log(JSON.stringify(st))
+    check(r.code === 0 && r.out.at(-1)?.type === 'stopped' && st.length > 1, 'surcharge : arrêt propre'); check(st.some(x => x.late > 0), 'surcharge : images ajoutées sautées'); check(Math.max(...st.map(x => x.delayMs)) < 100, 'surcharge : délai borné')
   }
   const mod = path.join(path.dirname(fileURLToPath(import.meta.url)), '../../dist-electron/framegen.js')
   if (fs.existsSync(mod)) { // meme chemin que l'application : liste, demarrage, relance immediate, arret

@@ -87,7 +87,7 @@ static int live(Opt o) {
     double due = si < slots.size() ? slots[si].due : now + 50; double wait = std::clamp(due - now, 0.0, cap.polling ? 1.0 : 50.0);
     HANDLE hs[] = { g_quitEv, cap.event, timer }; LARGE_INTEGER li; li.QuadPart = -(LONGLONG)std::max(1.0, wait * 10000); SetWaitableTimer(timer, &li, 0, nullptr, nullptr, FALSE);
     if (wait > 0.05) MsgWaitForMultipleObjectsEx(3, hs, 60, QS_ALLINPUT, MWMO_INPUTAVAILABLE); MSG m; while (PeekMessageW(&m, nullptr, 0, 0, PM_REMOVE)) { TranslateMessage(&m); DispatchMessageW(&m); }
-    ComPtr<ID3D11Texture2D> tx; ComPtr<wgc::IFrame> fr; double st = 0; int got = 0;
+    ComPtr<ID3D11Texture2D> tx; ComPtr<wgc::IFrame> fr; double st = 0; int got = 0; double arrived = cap.arrivedMs(); if (!arrived) arrived = nowMs(); // st = heure d'affichage prevue par Windows (souvent future) : sert a la cadence, pas a mesurer le delai
     if (cap.latest(tx, fr, st, got)) {
       if (active && e.width()) {
         D3D11_TEXTURE2D_DESC d; tx->GetDesc(&d); RECT ext{}; POINT p{ 0, 0 }; ClientToScreen(o.hwnd, &p); if (FAILED(DwmGetWindowAttribute(o.hwnd, DWMWA_EXTENDED_FRAME_BOUNDS, &ext, sizeof ext))) GetWindowRect(o.hwnd, &ext);
@@ -95,7 +95,7 @@ static int live(Opt o) {
         D3D11_BOX bx{ (UINT)ox, (UINT)oy, 0, std::min<UINT>(d.Width, ox + W), std::min<UINT>(d.Height, oy + H), 1 }; e.ctx->CopySubresourceRegion(e.incoming(), 0, 0, 0, 0, tx.Get(), 0, &bx); wgc::Capture::release(fr);
         if (!(o.dedupe && have && e.incomingIsDuplicate())) {
           bool behind = e.pending() > 1; // carte saturee : on affiche la vraie image et on renonce aux images ajoutees
-          e.push(); have++; frames++; stamp = st; auto s = pc.onFrame(st, nowMs()); if (behind) late += (int)s.size() - 1; slots = have < 2 || behind ? std::vector<Slot>{ { nowMs(), 1.0f } } : s; si = 0; bool flow = false;
+          e.push(); have++; frames++; stamp = arrived; auto s = pc.onFrame(st, nowMs()); if (behind) late += (int)s.size() - 1; slots = have < 2 || behind ? std::vector<Slot>{ { nowMs(), 1.0f } } : s; si = 0; bool flow = false;
           if (slots[0].t == 1.0f && slots[0].due <= nowMs()) { ov.present(1.0f); ov.show(true); shown++; delays.push_back(nowMs() - stamp); si = 1; } // vraie image d'abord : le calcul ne la retarde pas
           for (size_t i = si; i < slots.size(); i++) flow |= slots[i].t != 1.0f; if (flow) { e.computeFlow(); e.fence(); }
         }

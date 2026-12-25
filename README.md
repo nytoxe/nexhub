@@ -25,6 +25,14 @@ Limites : pas de pochettes (couleur générée), temps de jeu seulement pour les
 - Windows uniquement pour le Booster. Données indisponibles (température CPU, FPS, GPU non-NVIDIA) = affichées « indisponible », jamais inventées.
 - Non implémenté : liste des appareils connectés, suppression du compte en ligne (fonction serveur requise), messagerie, communautés, tournois, découverte, IA, paiements, vrai backend social.
 
+## Frame Gen — génération d'images x2 à x6
+Page **PC > Frame Gen**. Moteur séparé `native/framegen/bin/nexhub-framegen.exe` (Windows 10 1903+, DirectX 11), le même sur AMD, NVIDIA et Intel.
+- Fonctionnement : capture de la fenêtre (Windows Graphics Capture, rien n'est injecté dans le jeu) → estimation du mouvement sur la carte graphique → affichage dans une fenêtre superposée, transparente aux clics.
+- `Zéro attente` : la vraie image part tout de suite, les suivantes sont prédites. `Image plus propre` : interpolation, délai de (n-1)/n image. Dans les deux cas, le délai du moteur est mesuré en direct, et la capture puis l'affichage par Windows ajoutent environ un rafraîchissement d'écran (estimation, non mesurée).
+- Limites : jeu en fenêtré sans bordure, pas de HDR, jamais plus d'images que n'en affiche l'écran, défauts possibles autour des objets rapides, pas de mise à l'échelle (upscaling).
+- Tests : `nexhub-framegen.exe --selftest` (qualité), `--pacingtest` (cadence), `--bench` (temps de calcul), `node native/framegen/test-e2e.mjs` (bout en bout, lancé par GitHub Actions).
+- Compiler : `native/framegen/build.sh` (MinGW-w64).
+
 ## Publication sur GitHub et mises à jour automatiques
 Tout passe par GitHub Actions : aucun token à créer, aucun pseudo à écrire dans le code (le dépôt est détecté automatiquement au moment de la publication).
 
