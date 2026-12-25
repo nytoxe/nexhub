@@ -9,40 +9,21 @@ permissions:
 concurrency:
   group: nvidia-bridge-${{ github.ref }}
   cancel-in-progress: true
+defaults:
+  run:
+    shell: bash
+    working-directory: nvidia-bridge
 jobs:
-  essai:
+  tests:
+    # Vrai Windows, mais sans carte graphique : tout passe par le rendu logiciel de Microsoft.
     runs-on: windows-latest
     timeout-minutes: 15
-    defaults:
-      run:
-        shell: bash
-        working-directory: nvidia-bridge
     steps:
       - uses: actions/checkout@v4
-      - name: Moteur OptiScaler (version epinglee, SHA-256 verifie)
-        run: |
-          curl -fsSL -o opti.7z https://github.com/optiscaler/OptiScaler/releases/download/v0.9.5/Optiscaler_0.9.5-final.20261116.7z
-          echo "77e3ed76bed04e1fb32bacb5a72799ff172f3da22ed5231c0cf3e84fe6761662  opti.7z" | sha256sum -c
-          7z x -y -oopti opti.7z > /dev/null; find opti -type f | head -80
-      - name: Capacites
-        run: ./native/probe/bin/nvbridge-probe.exe --caps
-      - name: Traduction DLSS
-        run: |
-          P=native/probe/bin/nvbridge-probe.exe
-          mkdir sans && cp $P sans/ && (sans/nvbridge-probe.exe --ngx-test --warp || echo "attendu : code $?")
-          essai() { # nom upscaler autres-reglages-sed
-            d="t-$1"; cp -r opti $d; mv $d/OptiScaler.dll $d/dxgi.dll; cp $P $d/
-            sed -i "s/^Dx12Upscaler=auto/Dx12Upscaler=$2/; s/^LogToFile=auto/LogToFile=true/; s/^LogLevel=auto/LogLevel=0/; s/^LogAsync=auto/LogAsync=false/; $3" $d/OptiScaler.ini
-            [ -n "${4:-}" ] && (cd $d && rm -f $4)
-            echo "=== $1"; (cd $d && timeout 100 ./nvbridge-probe.exe --ngx-test --warp --width 960 --height 540 ${5:-} --dump img || echo "code $?"); grep -vE "Hook|LoadLib|GetProc|Config::" $d/OptiScaler.log | tail -14 | cut -c1-240; }
-          F=amd_fidelityfx_upscaler_dx12.dll
-          essai defaut fsr31 "" & essai sansmaj fsr31 "s/^Fsr4Update=auto/Fsr4Update=false/" & wait
-          essai noamdxc fsr31 "s/^Fsr4Update=auto/Fsr4Update=false/; s/^Fsr4DoNotLoadAmdxc64=auto/Fsr4DoNotLoadAmdxc64=true/" & essai sansffx2 fsr31 "s/^Fsr4Update=auto/Fsr4Update=false/" "$F" & wait
-          essai lite fsr31 "s/^Fsr4Update=auto/Fsr4Update=true/; s/^Fsr4ForceEnableInt8=auto/Fsr4ForceEnableInt8=3/; s/^Fsr4EnableWatermark=auto/Fsr4EnableWatermark=true/" & essai pan xess "" "" "--pan 3" & wait
-      - uses: actions/upload-artifact@v4
-        if: always()
+      - uses: actions/setup-dotnet@v4
         with:
-          name: essais
-          path: |
-            nvidia-bridge/t-*/img
-            nvidia-bridge/t-*/*.log
+          dotnet-version: 10.0.x
+      - name: Tests + traduction DLSS de bout en bout
+        env:
+          NVBRIDGE_E2E: '1'
+        run: dotnet test tests --logger "console;verbosity=detailed"
