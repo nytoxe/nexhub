@@ -1,0 +1,24 @@
+FRAMEBOOST - plus d'images par seconde dans tes jeux
+
+1. Clic droit sur le zip > Extraire tout.
+2. Double-clique sur Lancer-FrameBoost.bat.
+   Windows demande l'autorisation : accepte, la carte graphique traitera les images plus vite (moins de delai).
+   Si tu refuses, l'application marche quand meme.
+3. Au premier lancement, FrameBoost teste ton PC et choisit les reglages.
+4. Dans le jeu, choisis l'affichage "Fenetre sans bordure".
+5. Dans le jeu, appuie sur Ctrl + Alt + G. Meme raccourci pour arreter.
+
+LE PLUS IMPORTANT POUR LE DELAI
+Limite les FPS du jeu pour que la carte graphique reste sous 90 %.
+Exemple : si le jeu tourne entre 50 et 65 FPS, limite-le a 50 ou 60 (reglages du jeu, AMD Adrenalin ou NVIDIA).
+Une carte a 100 % est la premiere cause de delai.
+
+PRIORITE
+- Latence mini : la vraie image part tout de suite. Quelques defauts au bord des objets.
+- Equilibre   : conseille.
+- Image max   : le plus propre, un peu plus d'attente.
+
+EN CAS DE SOUCI
+Lance le jeu, laisse tourner 30 secondes, puis clique sur "Copier le diagnostic" et colle le resultat dans la conversation.
+
+Rien n'est injecte dans le jeu, mais certains anti-triche refusent les fenetres superposees : verifie les regles des jeux en ligne.
