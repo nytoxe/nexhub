@@ -2,6 +2,8 @@
 
 > IA : lis `AGENTS.md` avant toute modification.
 
+> Le dossier `nvidia-bridge/` contient une deuxième application, séparée : voir `nvidia-bridge/README.md`.
+
 ## Lancer (Windows, Node 20+)
     npm install
     npm run dev      # développement

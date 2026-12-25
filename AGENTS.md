@@ -10,7 +10,7 @@ Lis ce fichier en entier avant de modifier quoi que ce soit. L'utilisateur parle
 - Le zip contient un seul dossier racine `nexhub/`. Exclure : `node_modules/`, `dist/`, `dist-electron/`, `release/`, `.git/`.
 - Avant de livrer : mets à jour la ligne ci-dessous, puis vérifie que `npm run build` et `npm test` passent.
 
-**Dernière livraison : nexhub6.zip**
+**Dernière livraison : nexhub8.zip**
 
 ## 2. Le projet
 
@@ -18,6 +18,7 @@ Application de bureau **Windows** (Electron 33 + React 18 + Vite 5 + Tailwind 3 
 
 - `electron/` : processus principal (Node). `main.ts` (fenêtre, jeux, lancement), `ipc.ts` (tous les autres canaux, via l'helper `h(...)`), `preload.ts` (pont vers l'interface), `updater.ts` (mises à jour), `store.ts` (données JSON dans `userData/nexhub-data.json` : `load()` / `save()`), `scanner.ts` (Steam/Epic), `account.ts` (Supabase), `gamewatch.ts`, `booster/` (optimisation PC), `framegen.ts` (pilote du moteur de génération d'images), `tests/`.
 - `native/framegen/` : moteur de génération d'images (C++ / Direct3D 11), programme séparé `bin/nexhub-framegen.exe`, **compilé et versionné** (l'utilisateur n'a pas de compilateur), embarqué par `extraResources`.
+- `nvidia-bridge/` : **application séparée** (C# / WPF, .NET 10), indépendante de NexHub : traduction DLSS vers FSR/XeSS sur carte AMD. Lire `nvidia-bridge/README.md`. Règles : ne jamais afficher « démontré » sans essai réussi, ne jamais livrer de fichier NVIDIA ou OptiScaler, ne jamais toucher un jeu sans passer par `FileTransaction`. **Ne pas publier ses installeurs en release GitHub** : la dernière release doit rester celle de NexHub, sinon ses mises à jour cassent. Exclure aussi du zip `nvidia-bridge/**/bin` et `obj` (sauf `native/probe/bin`), `publish/`, `release/`.
 - `src/` : interface React, sans accès à Node. Pages dans `src/pages/`, navigation dans `src/App.tsx` (`GROUPS`), types partagés dans `src/types.ts`.
 - `scripts/set-publish.js` : relie les mises à jour au dépôt GitHub (owner/repo).
 
