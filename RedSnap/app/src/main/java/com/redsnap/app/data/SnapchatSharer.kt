@@ -1,6 +1,7 @@
 package com.redsnap.app.data
 
 import android.app.PendingIntent
+import android.content.ActivityNotFoundException
 import android.content.ClipData
 import android.content.Context
 import android.content.Intent
@@ -14,6 +15,12 @@ import java.io.File
 enum class ShareRoute {
     /** Creative Kit Lite « Share to Preview » : la photo s'ouvre dans l'éditeur de Snaps. */
     SNAP_PREVIEW,
+
+    /**
+     * Sans Client ID : la photo est enregistrée dans la galerie puis Snapchat est ouvert.
+     * L'utilisateur la choisit lui-même dans une Lens qui lit la galerie, et prend son Snap.
+     */
+    SNAP_CAMERA,
 
     /** Partage Android standard, adressé à Snapchat. Snapchat décide de la présentation. */
     SNAPCHAT_SHARE,
@@ -37,6 +44,9 @@ class SnapchatSharer(private val context: Context) {
 
     /** [clientId] n'est utilisé que par [ShareRoute.SNAP_PREVIEW]. */
     fun intent(route: ShareRoute, image: File, clientId: String): Intent {
+        if (route == ShareRoute.SNAP_CAMERA) {
+            return context.packageManager.getLaunchIntentForPackage(PACKAGE) ?: throw ActivityNotFoundException()
+        }
         val uri = FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", image)
         val send = Intent(Intent.ACTION_SEND)
             .putExtra(Intent.EXTRA_STREAM, uri)
@@ -45,6 +55,8 @@ class SnapchatSharer(private val context: Context) {
         send.clipData = ClipData.newRawUri(null, uri)
 
         return when (route) {
+            ShareRoute.SNAP_CAMERA -> error("Traité plus haut")
+
             ShareRoute.SNAP_PREVIEW -> {
                 grantToSnapchat(uri)
                 send.setPackage(PACKAGE)

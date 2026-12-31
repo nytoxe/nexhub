@@ -152,6 +152,11 @@ class ScreenshotTest {
         capture("08-echec") { Share(ShareStatus.Failed(R.string.error_open_snapchat), state = state) }
     }
 
+    @Test fun lens() {
+        val state = preparedState()
+        capture("12-lens") { Share(ShareStatus.HandedOff, ShareRoute.SNAP_CAMERA, state) }
+    }
+
     @Test fun historique() {
         val items = history()
         capture("09-historique") { HistoryScreen(items, {}, {}, {}, {}, {}) }

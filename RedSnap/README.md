@@ -5,23 +5,24 @@ puis l'ouvre dans Snapchat. Pas de compte, pas de publicité, pas de serveur : l
 la permission d'accéder à Internet.
 
 - Android 10 et plus, optimisée pour le Redmi 15 5G (ARM64, HyperOS, écran 1080×2340).
-- APK prêt à installer : [`apk/RedSnap-1.0.0.apk`](apk/RedSnap-1.0.0.apk).
+- APK prêt à installer : [`apk/RedSnap-1.1.0.apk`](apk/RedSnap-1.1.0.apk).
 
 ## Installer sur le téléphone
 
-1. Copie ou télécharge `RedSnap-1.0.0.apk` sur le téléphone, puis ouvre-le.
+1. Copie ou télécharge `RedSnap-1.1.0.apk` sur le téléphone, puis ouvre-le.
 2. HyperOS demande d'autoriser l'installation depuis cette source : accepte pour l'app utilisée
    (navigateur, Fichiers…).
 3. Au premier partage, HyperOS peut demander si RedSnap a le droit d'ouvrir Snapchat : accepte.
 
 ## Obtenir un vrai Snap
 
-RedSnap a deux façons d'ouvrir Snapchat, toutes deux officielles.
+RedSnap a trois façons d'ouvrir Snapchat.
 
 | Mode | Ce qui se passe | Condition |
 | --- | --- | --- |
 | **Snap direct** (Creative Kit Lite) | La photo s'ouvre en plein écran dans l'éditeur de Snaps, puis s'envoie à tes amis comme un Snap. | Un Client ID gratuit |
-| **Partage standard** | La photo est transmise par le partage Android. Snapchat peut l'envoyer comme image de chat. | Aucune |
+| **Lens** (par défaut) | La photo est enregistrée dans la galerie et Snapchat s'ouvre. Tu la choisis dans une Lens « camera roll », puis tu prends le Snap. Résultat à vérifier : il dépend de la Lens. | Aucune |
+| **Chat** | La photo est transmise par le partage Android. Constaté : elle arrive comme une image de chat. | Aucune |
 
 Pour activer le mode Snap direct, une seule fois :
 

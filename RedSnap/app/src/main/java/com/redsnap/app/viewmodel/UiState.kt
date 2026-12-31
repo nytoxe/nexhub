@@ -52,6 +52,7 @@ data class UiState(
     val snapchatInstalled: Boolean = false,
     val clientId: String = "",
     val snapModeEnabled: Boolean = false,
+    val showSnapGuide: Boolean = false,
     val showSnapchatMissing: Boolean = false,
     @param:StringRes val error: Int? = null,
 )

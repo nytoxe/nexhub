@@ -103,6 +103,9 @@ private fun HandedOff(route: ShareRoute, onAgain: () -> Unit, onNewPhoto: () -> 
     if (route == ShareRoute.SHARE_SHEET) {
         Result(R.drawable.ic_circle_check, R.string.handed_sheet_title, R.string.handed_sheet_body)
         PrimaryButton(stringResource(R.string.handed_sheet_again), onAgain)
+    } else if (route == ShareRoute.SNAP_CAMERA) {
+        Result(R.drawable.ic_circle_check, R.string.handed_camera_title, R.string.handed_camera_body)
+        PrimaryButton(stringResource(R.string.handed_again), onAgain)
     } else {
         Result(R.drawable.ic_circle_check, R.string.handed_title, R.string.handed_body)
         PrimaryButton(stringResource(R.string.handed_again), onAgain)

@@ -110,6 +110,7 @@ private fun HistoryRow(
                 stringResource(
                     when (item.handoff) {
                         HandoffTarget.SNAPCHAT -> R.string.history_status_snapchat
+                        HandoffTarget.GALLERY -> R.string.history_status_gallery
                         HandoffTarget.OTHER -> R.string.history_status_other
                         null -> R.string.history_status_none
                     },

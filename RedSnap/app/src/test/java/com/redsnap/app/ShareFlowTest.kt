@@ -63,7 +63,7 @@ class ShareFlowTest {
     fun tearDown() = Dispatchers.resetMain()
 
     private fun viewModel(handle: SavedStateHandle = saved) =
-        RedSnapViewModel(handle, processor, app.importer, history, app.settings, app.sharer, dispatcher)
+        RedSnapViewModel(handle, processor, app.importer, history, app.settings, app.sharer, app.gallery, dispatcher)
 
     private fun installSnapchat() = shadowOf(app.packageManager).installPackage(
         PackageInfo().apply {
@@ -78,11 +78,12 @@ class ShareFlowTest {
         return Uri.fromFile(file)
     }
 
-    private suspend fun RedSnapViewModel.importAndConvert(): ShareRequest {
+    private suspend fun RedSnapViewModel.importAndConvert(route: ShareRoute = ShareRoute.SNAPCHAT_SHARE): ShareRequest {
         importPhoto(photoUri())
         scope.advanceTimeBy(1_000)
         assertEquals(Screen.PREPARE, state.value.screen)
         convert()
+        if (state.value.showSnapGuide) chooseRoute(route)
         return shareRequests.first()
     }
 
@@ -137,9 +138,23 @@ class ShareFlowTest {
         vm.convert()
         assertTrue(vm.state.value.showSnapchatMissing)
         assertEquals(Screen.PREPARE, vm.state.value.screen)
-        vm.shareWithoutSnapchat()
+        vm.chooseRoute(ShareRoute.SHARE_SHEET)
         assertEquals(ShareRoute.SHARE_SHEET, vm.shareRequests.first().route)
         assertFalse(vm.state.value.showSnapchatMissing)
+    }
+
+    @Test
+    fun `sans client id la photo est enregistree avant d'ouvrir snapchat`() = scope.runTest {
+        installSnapchat()
+        val vm = viewModel()
+        val request = vm.importAndConvert(ShareRoute.SNAP_CAMERA)
+        assertEquals(ShareRoute.SNAP_CAMERA, request.route)
+        val inserted = shadowOf(app.contentResolver).insertStatements.single()
+        assertEquals("RedSnap-${request.item.id}.jpg", inserted.contentValues.getAsString("_display_name"))
+        vm.onAppPaused()
+        vm.onAppStopped()
+        advanceTimeBy(100)
+        assertEquals(HandoffTarget.GALLERY, vm.state.value.history.single().handoff)
     }
 
     @Test

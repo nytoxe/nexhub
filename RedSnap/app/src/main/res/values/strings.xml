@@ -32,7 +32,7 @@
     <string name="format_blur">Fond flou</string>
     <string name="format_black">Fond noir</string>
     <string name="mode_direct">Mode Snap direct</string>
-    <string name="mode_standard">Partage standard. Activer le mode Snap</string>
+    <string name="mode_standard">Snap avec une Lens. Activer le mode direct</string>
 
     <!-- Recadrage -->
     <string name="crop_title">Recadrer</string>
@@ -62,6 +62,15 @@
     <string name="retry">RÉESSAYER</string>
     <string name="share_otherwise">Partager autrement</string>
 
+    <string name="handed_camera_title">Photo prête dans ta galerie</string>
+    <string name="handed_camera_body">Dans Snapchat, ouvre une Lens « camera roll », choisis ta photo, puis prends le Snap.</string>
+
+    <!-- Snap sans Client ID -->
+    <string name="guide_title">Envoyer comme un Snap</string>
+    <string name="guide_body">RedSnap enregistre la photo dans ta galerie, puis ouvre Snapchat. Ensuite :\n\n1. Touche l’icône des Lenses, puis Explorer.\n2. Cherche « camera roll » et ouvre une Lens qui affiche tes photos.\n3. Choisis la première photo.\n4. Prends le Snap et envoie-le.\n\nPar le chat, ton ami reçoit une simple image.</string>
+    <string name="guide_confirm">Ouvrir Snapchat</string>
+    <string name="guide_chat">Envoyer par chat</string>
+
     <!-- Snapchat absent -->
     <string name="missing_title">Snapchat n’est pas installé</string>
     <string name="missing_body">Installe Snapchat pour envoyer ta photo, ou partage-la avec une autre application.</string>
@@ -75,6 +84,7 @@
     <string name="history_clear_title">Effacer l’historique ?</string>
     <string name="history_clear_body">Les photos préparées seront supprimées de RedSnap. Tes photos d’origine restent dans ta galerie.</string>
     <string name="history_status_snapchat">Transmise à Snapchat</string>
+    <string name="history_status_gallery">Enregistrée dans la galerie</string>
     <string name="history_status_other">Partage ouvert</string>
     <string name="history_status_none">Pas encore partagée</string>
     <string name="history_share">Partager</string>
@@ -84,9 +94,9 @@
     <!-- Connexion Snapchat -->
     <string name="settings_title">Connexion Snapchat</string>
     <string name="settings_on">Mode Snap direct activé</string>
-    <string name="settings_off">Partage standard</string>
+    <string name="settings_off">Snap avec une Lens</string>
     <string name="settings_on_body">Ta photo s’ouvre en plein écran dans l’éditeur de Snaps. Tu choisis tes amis et tu l’envoies comme un Snap.</string>
-    <string name="settings_off_body">Ta photo est transmise à Snapchat par le partage Android. Snapchat peut alors l’envoyer comme image de chat, pas comme Snap rouge.</string>
+    <string name="settings_off_body">Sans Client ID, RedSnap enregistre la photo dans ta galerie. Tu la choisis ensuite dans une Lens Snapchat et tu prends ton Snap.</string>
     <string name="settings_how">Activer le mode Snap direct</string>
     <string name="settings_step_1">Ouvre le portail Snap Kit, connecte-toi avec ton compte Snapchat et crée une organisation. C’est gratuit.</string>
     <string name="settings_step_2">Crée un projet Snap Kit avec un nom unique. Dans Platform Identifiers, choisis Staging et Android, puis ajoute %1$s. Active ensuite Creative Kit.</string>

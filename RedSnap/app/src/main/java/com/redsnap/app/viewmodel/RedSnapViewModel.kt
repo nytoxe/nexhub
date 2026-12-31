@@ -15,6 +15,7 @@ import androidx.lifecycle.viewmodel.viewModelFactory
 import com.redsnap.app.R
 import com.redsnap.app.RedSnapApplication
 import com.redsnap.app.data.Edit
+import com.redsnap.app.data.GallerySaver
 import com.redsnap.app.data.HandoffTarget
 import com.redsnap.app.data.HistoryItem
 import com.redsnap.app.data.HistoryStore
@@ -53,6 +54,7 @@ class RedSnapViewModel(
     private val historyStore: HistoryStore,
     private val settings: SnapSettings,
     private val sharer: SnapchatSharer,
+    private val gallery: GallerySaver,
     private val io: CoroutineDispatcher = Dispatchers.IO,
 ) : ViewModel() {
 
@@ -65,8 +67,8 @@ class RedSnapViewModel(
     private var importJob: Job? = null
     private var shareJob: Job? = null
 
-    /** Partage demandé alors que Snapchat est absent, repris par [shareWithoutSnapchat]. */
-    private var pendingShare: () -> Unit = {}
+    /** Partage en attente d'un choix de l'utilisateur, repris par [chooseRoute]. */
+    private var pendingShare: (ShareRoute) -> Unit = {}
 
     /** Suivi de l'ouverture de l'autre app : voir [onAppPaused], [onAppStopped], [onAppResumed]. */
     private var launchTimeout: Job? = null
@@ -210,7 +212,7 @@ class RedSnapViewModel(
     fun convert(route: ShareRoute? = null) {
         val session = _state.value.session ?: return
         if (shareJob?.isActive == true) return
-        val chosen = route ?: snapchatRoute { convert(ShareRoute.SHARE_SHEET) } ?: return
+        val chosen = route ?: snapchatRoute(::convert) ?: return
         val edit = _state.value.edit
         shareJob = viewModelScope.launch {
             _state.update {
@@ -235,7 +237,7 @@ class RedSnapViewModel(
     /** Partage à nouveau une image déjà préparée. */
     fun shareAgain(item: HistoryItem, route: ShareRoute? = null) {
         if (shareJob?.isActive == true) return
-        val chosen = route ?: snapchatRoute { shareAgain(item, ShareRoute.SHARE_SHEET) } ?: return
+        val chosen = route ?: snapchatRoute { shareAgain(item, it) } ?: return
         shareJob = viewModelScope.launch {
             val image = attempt { processor.load(item.snap).working }
             if (image == null) {
@@ -252,7 +254,7 @@ class RedSnapViewModel(
     /** Après un échec ou un retour : relance sans tout recalculer si l'image est déjà prête. */
     fun retryShare(route: ShareRoute? = null) {
         val share = _state.value.share ?: return
-        val chosen = route ?: share.route.takeIf { it == ShareRoute.SHARE_SHEET }
+        val chosen = route ?: share.route.takeIf { it != ShareRoute.SNAP_PREVIEW }
         if (share.item != null) shareAgain(share.item, chosen) else convert(chosen)
     }
 
@@ -271,23 +273,29 @@ class RedSnapViewModel(
 
     fun dismissSnapchatMissing() = _state.update { it.copy(showSnapchatMissing = false) }
 
-    fun shareWithoutSnapchat() {
+    fun dismissSnapGuide() = _state.update { it.copy(showSnapGuide = false) }
+
+    fun chooseRoute(route: ShareRoute) {
         dismissSnapchatMissing()
-        pendingShare()
+        dismissSnapGuide()
+        pendingShare(route)
     }
 
-    /** Snapchat absent : propose de l'installer ou de passer par [otherwise], et renvoie null. */
-    private fun snapchatRoute(otherwise: () -> Unit): ShareRoute? {
+    /** Renvoie null si l'utilisateur doit d'abord choisir ; [resume] reprend alors le partage. */
+    private fun snapchatRoute(resume: (ShareRoute) -> Unit): ShareRoute? {
         refreshSnapchat()
         val current = _state.value
+        pendingShare = resume
         return when {
             !current.snapchatInstalled -> {
-                pendingShare = otherwise
                 _state.update { it.copy(showSnapchatMissing = true) }
                 null
             }
             current.snapModeEnabled -> ShareRoute.SNAP_PREVIEW
-            else -> ShareRoute.SNAPCHAT_SHARE
+            else -> {
+                _state.update { it.copy(showSnapGuide = true) }
+                null
+            }
         }
     }
 
@@ -305,7 +313,11 @@ class RedSnapViewModel(
     }
 
     private suspend fun requestLaunch(route: ShareRoute, item: HistoryItem) {
-        updateShare { it.copy(status = ShareStatus.Running(ShareStep.OPENING), item = item) }
+        updateShare { it.copy(item = item) }
+        if (route == ShareRoute.SNAP_CAMERA) {
+            step(ShareStep.SHARING) { gallery.save(item.snap, item.id) } ?: return
+        }
+        updateShare { it.copy(status = ShareStatus.Running(ShareStep.OPENING)) }
         delay(MIN_STEP_MS)
         awaitingLaunch = true
         pausedByLaunch = false
@@ -332,7 +344,11 @@ class RedSnapViewModel(
         val share = _state.value.share ?: return
         updateShare { it.copy(status = ShareStatus.HandedOff) }
         val item = share.item ?: return
-        val target = if (share.route == ShareRoute.SHARE_SHEET) HandoffTarget.OTHER else HandoffTarget.SNAPCHAT
+        val target = when (share.route) {
+            ShareRoute.SHARE_SHEET -> HandoffTarget.OTHER
+            ShareRoute.SNAP_CAMERA -> HandoffTarget.GALLERY
+            else -> HandoffTarget.SNAPCHAT
+        }
         viewModelScope.launch {
             attempt { historyStore.markHandedOff(item.id, target) }
             refreshHistory()
@@ -426,7 +442,7 @@ class RedSnapViewModel(
             initializer {
                 val app = this[APPLICATION_KEY] as RedSnapApplication
                 RedSnapViewModel(
-                    createSavedStateHandle(), app.processor, app.importer, app.history, app.settings, app.sharer,
+                    createSavedStateHandle(), app.processor, app.importer, app.history, app.settings, app.sharer, app.gallery,
                 )
             }
         }

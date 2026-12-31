@@ -1,6 +1,7 @@
 package com.redsnap.app
 
 import android.app.Application
+import com.redsnap.app.data.GallerySaver
 import com.redsnap.app.data.HistoryStore
 import com.redsnap.app.data.ImageProcessor
 import com.redsnap.app.data.PhotoImporter
@@ -13,5 +14,6 @@ class RedSnapApplication : Application() {
     val importer by lazy { PhotoImporter(this) }
     val history by lazy { HistoryStore(filesDir, processor) }
     val settings by lazy { SnapSettings(this) }
+    val gallery by lazy { GallerySaver(this) }
     val sharer by lazy { SnapchatSharer(this) }
 }

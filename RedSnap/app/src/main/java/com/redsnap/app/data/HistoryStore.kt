@@ -10,7 +10,7 @@ import java.io.IOException
 import java.util.UUID
 
 /** Où la photo a été transmise. RedSnap ne sait jamais si l'envoi à un ami a eu lieu ensuite. */
-enum class HandoffTarget { SNAPCHAT, OTHER }
+enum class HandoffTarget { SNAPCHAT, GALLERY, OTHER }
 
 data class HistoryItem(
     val id: String,

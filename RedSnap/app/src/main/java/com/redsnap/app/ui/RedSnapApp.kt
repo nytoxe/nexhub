@@ -154,7 +154,18 @@ private fun Dialogs(state: UiState, viewModel: RedSnapViewModel, onInstallSnapch
             onConfirm = { viewModel.dismissSnapchatMissing(); onInstallSnapchat() },
             onDismiss = viewModel::dismissSnapchatMissing,
             dismiss = stringResource(R.string.share_otherwise),
-            onDismissButton = viewModel::shareWithoutSnapchat,
+            onDismissButton = { viewModel.chooseRoute(ShareRoute.SHARE_SHEET) },
+        )
+    }
+    if (state.showSnapGuide) {
+        MessageDialog(
+            title = stringResource(R.string.guide_title),
+            body = stringResource(R.string.guide_body),
+            confirm = stringResource(R.string.guide_confirm),
+            onConfirm = { viewModel.chooseRoute(ShareRoute.SNAP_CAMERA) },
+            onDismiss = viewModel::dismissSnapGuide,
+            dismiss = stringResource(R.string.guide_chat),
+            onDismissButton = { viewModel.chooseRoute(ShareRoute.SNAPCHAT_SHARE) },
         )
     }
     state.error?.let { message ->
