@@ -1,6 +1,7 @@
 package app.jarvis.automation
 
 import android.util.Log
+import app.jarvis.BuildConfig
 import app.jarvis.ai.ToolCall
 import app.jarvis.ai.ToolSpec
 import app.jarvis.core.Secrets
@@ -120,7 +121,7 @@ class ToolRegistry(
         Group.MEMORY -> s.memoryEnabled
         Group.CALENDAR -> s.calendarEnabled
         Group.CONTACTS -> s.contactsEnabled
-        Group.NOTIFICATIONS -> s.notificationsEnabled
+        Group.NOTIFICATIONS -> BuildConfig.NOTIFICATION_ACCESS && s.notificationsEnabled
         Group.WEB -> s.webEnabled
         Group.DISCORD -> s.discordEnabled && Secrets.DISCORD in secrets.present.value
     }

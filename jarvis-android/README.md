@@ -8,6 +8,8 @@ Assistant personnel Android en français : on lui parle, il répond à voix haut
 2. Si Android bloque l'installation, autorisez « Installer des applications inconnues » pour Fichiers, puis recommencez.
 3. HyperOS (Redmi, Xiaomi) peut lancer une analyse et afficher un avertissement : l'application ne vient pas du Play Store. Choisissez de continuer.
 
+Il existe deux versions. **essentiel** : à installer en premier, sans lecture des messages reçus. **complet** : avec lecture des notifications et réponse, mais Google Play Protect peut en bloquer l'installation.
+
 **Un réglage est grisé ?** Android protège certains accès pour les applications installées par fichier. Ouvrez la fiche de JARVIS dans les réglages, touchez les trois points en haut à droite, puis « Autoriser les paramètres restreints ».
 
 ## Mise en route
@@ -122,7 +124,7 @@ Si la batterie baisse trop vite, désactivez **Écouter écran éteint**.
 
 1. Installez [Android Studio](https://developer.android.com/studio) et ouvrez le dossier `jarvis-android`.
 2. À la première ouverture, le projet télécharge automatiquement les moteurs vocaux et vérifie leur empreinte. Prévoyez une bonne connexion et quelques gigaoctets libres.
-3. Lancez `./gradlew :app:assembleRelease` (`gradlew.bat` sous Windows). L'APK est créé dans `app/build/outputs/apk/release/`.
+3. Lancez `./gradlew :app:assembleRelease` (`gradlew.bat` sous Windows). L'APK est créé dans `app/build/outputs/apk/`, dans `essentiel/release/` et `complet/release/`.
 
 **Signature.** Android n'accepte une mise à jour que si elle est signée avec la même clé. Placez `jarvis.jks` et `keystore.properties` dans un dossier `signature/` à la racine du projet. Gardez-en une copie et ne les publiez jamais. Sans eux, l'APK reçoit une clé de développement et il faut désinstaller l'ancienne version, ce qui efface ses données.
 

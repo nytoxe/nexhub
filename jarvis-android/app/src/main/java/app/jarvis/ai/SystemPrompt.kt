@@ -1,5 +1,6 @@
 package app.jarvis.ai
 
+import app.jarvis.BuildConfig
 import app.jarvis.core.Settings
 import app.jarvis.core.formatDateTime
 import app.jarvis.core.nowForPrompt
@@ -28,7 +29,7 @@ object SystemPrompt {
         )
         if (settings.userName.isNotBlank()) appendLine("\nL'utilisateur souhaite être appelé : ${settings.userName}.")
         if (settings.discordEnabled) {
-            appendLine("\nDiscord : tu agis par l'intermédiaire du bot de l'utilisateur, jamais avec son compte personnel. Ses messages privés ne sont pas accessibles par le bot ; ils ne le sont que par les notifications du téléphone.")
+            appendLine("\nDiscord : tu agis par l'intermédiaire du bot de l'utilisateur, jamais avec son compte personnel. Ses messages privés ne sont pas accessibles par le bot" + (if (BuildConfig.NOTIFICATION_ACCESS) " ; ils ne le sont que par les notifications du téléphone." else "."))
         }
         if (settings.memoryEnabled) {
             if (settings.autoMemory) {

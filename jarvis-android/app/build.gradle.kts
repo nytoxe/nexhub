@@ -98,8 +98,8 @@ android {
         applicationId = "app.jarvis.assistant"
         minSdk = 31
         targetSdk = 35
-        versionCode = 1
-        versionName = "1.0.0"
+        versionCode = 2
+        versionName = "1.0.1"
         ndk { abiFilters += "arm64-v8a" }
     }
 
@@ -110,8 +110,18 @@ android {
                 storePassword = keystoreProperties.getProperty("storePassword")
                 keyAlias = keystoreProperties.getProperty("keyAlias")
                 keyPassword = keystoreProperties.getProperty("keyPassword")
+                enableV2Signing = true
+                enableV3Signing = true
             }
         }
+    }
+
+    // Play Protect peut bloquer l'installation par fichier d'une application qui
+    // demande l'acces aux notifications : la version "essentiel" s'en passe.
+    flavorDimensions += "acces"
+    productFlavors {
+        create("essentiel") { dimension = "acces"; buildConfigField("boolean", "NOTIFICATION_ACCESS", "false") }
+        create("complet") { dimension = "acces"; buildConfigField("boolean", "NOTIFICATION_ACCESS", "true") }
     }
 
     buildTypes {

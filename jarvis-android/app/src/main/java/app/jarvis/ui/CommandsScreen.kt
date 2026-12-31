@@ -22,6 +22,7 @@ import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import app.jarvis.BuildConfig
 import app.jarvis.R
 import app.jarvis.automation.Scheduler
 import app.jarvis.core.Secrets
@@ -58,7 +59,7 @@ fun CommandsScreen(onAsk: () -> Unit, vm: CommandsViewModel = viewModel()) {
         buildList {
             add("Téléphone" to listOf("Ouvre YouTube", "Mets le volume à 40 pour cent", "Ouvre les réglages Bluetooth", "Mets le téléphone en vibreur"))
             add("Organisation" to listOf("Rappelle-moi demain à 18 heures de faire mes devoirs", "Organise mes tâches pour demain", "Qu'est-ce que j'ai prévu aujourd'hui ?"))
-            add("Messages" to buildList { add("Prépare un SMS pour maman : j'arrive dans dix minutes"); if (s.notificationsEnabled) { add("Résume mes notifications importantes"); add("Prépare une réponse à Léo") } })
+            add("Messages" to buildList { add("Prépare un SMS pour maman : j'arrive dans dix minutes"); if (BuildConfig.NOTIFICATION_ACCESS && s.notificationsEnabled) { add("Résume mes notifications importantes"); add("Prépare une réponse à Léo") } })
             if (s.webEnabled) add("Internet" to listOf("Quel temps fera-t-il demain à Paris ?", "Recherche comment publier un jeu Roblox et résume"))
             if (s.discordEnabled && Secrets.DISCORD in secrets) add("Discord" to listOf("Résume les derniers messages du salon général", "Qui est en vocal sur mon serveur ?", "Rejoins le vocal Général", "Ouvre Discord, regarde si j'ai reçu des messages et résume-les"))
             if (s.memoryEnabled) add("Mémoire" to listOf("Souviens-toi que je préfère les réponses courtes", "Que sais-tu de moi ?"))

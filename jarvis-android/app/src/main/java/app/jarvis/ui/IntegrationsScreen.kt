@@ -19,6 +19,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import app.jarvis.BuildConfig
 import app.jarvis.R
 import app.jarvis.core.Secrets
 
@@ -62,7 +63,10 @@ fun IntegrationsScreen(p: Permissions, vm: IntegrationsViewModel = viewModel()) 
             }
         }
         item {
-            Panel {
+            if (!BuildConfig.NOTIFICATION_ACCESS) Panel {
+                Text("Notifications", style = MaterialTheme.typography.titleMedium)
+                Note("Cette version ne lit pas les messages reçus : Android peut refuser d'installer une application qui le demande. La version complète le permet.")
+            } else Panel {
                 Toggle("Notifications", "Lit les messages reçus (WhatsApp, SMS, Discord…) et y répond après votre accord.", s.notificationsEnabled) { v -> vm.set { it.copy(notificationsEnabled = v) } }
                 if (s.notificationsEnabled) Grant("Accès aux notifications", p.listener, p::openListener)
                 Note("Elles restent en mémoire vive. Leur texte n'est envoyé à l'IA que lorsque vous demandez de les lire.")
