@@ -7,6 +7,7 @@ import app.jarvis.core.SettingsStore
 import app.jarvis.data.JarvisDb
 import app.jarvis.data.Message
 import io.ktor.client.HttpClient
+import io.ktor.client.request.head
 import kotlinx.serialization.json.JsonObject
 
 /**
@@ -100,6 +101,14 @@ class Brain(
             }
         }
         return "$answer\n\nJe me suis arrêté là : la demande comportait trop d'étapes.".trim()
+    }
+
+    /** Ouvre la connexion sécurisée pendant que l'utilisateur parle encore. */
+    suspend fun warm() {
+        if (!isConfigured()) return
+        val s = settings.value
+        val base = if (s.provider == Providers.CUSTOM) s.customBaseUrl.trim() else Providers.info(s.provider).baseUrl
+        if (base.startsWith("https://")) runCatching { http.head(base) }
     }
 
     /** Vérifie la clé et le modèle par un vrai échange minimal. */

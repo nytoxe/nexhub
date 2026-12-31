@@ -184,7 +184,11 @@ class SettingsViewModel(app: Application) : JarvisViewModel(app) {
     fun testAi() {
         viewModelScope.launch {
             ai.value = Check(running = true)
-            ai.value = try { Check(ok = true, text = withContext(Dispatchers.IO) { jarvis.brain.test() }) } catch (e: Exception) { Check(text = message(e)) }
+            ai.value = try {
+                val started = System.nanoTime()
+                val reply = withContext(Dispatchers.IO) { jarvis.brain.test() }
+                Check(ok = true, text = "Réponse en ${String.format(java.util.Locale.FRENCH, "%.1f", (System.nanoTime() - started) / 1e9)} s : $reply")
+            } catch (e: Exception) { Check(text = message(e)) }
         }
     }
 

@@ -116,6 +116,7 @@ class AnthropicProvider(
                             throw LlmException("Le service d'IA a interrompu sa réponse.", retryable = type == "overloaded_error" || type == "api_error")
                         }
                     }
+                    !finished
                 }
                 if (!finished) throw LlmException("Connexion coupée pendant la réponse de l'IA.", retryable = true)
                 finish(blocks.values.map { it.build() }, stop)

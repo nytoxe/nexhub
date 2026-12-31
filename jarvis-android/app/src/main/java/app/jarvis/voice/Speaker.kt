@@ -126,6 +126,16 @@ class Speaker(
         }
     }
 
+    /** Charge la voix d'avance, pour parler dès que la réponse arrive. */
+    suspend fun warm() {
+        runCatching {
+            when {
+                settings.value.ttsEngine == TtsEngine.NEURAL && !neuralTooSlow -> withContext(Dispatchers.Default) { neuralLock.withLock { loadNeural() } }
+                settings.value.ttsEngine == TtsEngine.SYSTEM -> systemEngine()
+            }
+        }
+    }
+
     suspend fun say(text: String) {
         val queue = Channel<String>(Channel.UNLIMITED)
         SentenceSplitter { queue.trySend(it) }.apply { add(text); flush() }
@@ -192,7 +202,7 @@ class Speaker(
     private fun checkSpeed(elapsed: Double, audio: Double) {
         if (audio < 1.0) return
         slowCount = if (elapsed > audio * 1.3) slowCount + 1 else 0
-        if (slowCount >= 3) {
+        if (slowCount >= 2) {
             neuralTooSlow = true
             _notice.value = "La voix neuronale était trop lente sur ce téléphone : JARVIS utilise la voix du système jusqu'au prochain démarrage."
         }

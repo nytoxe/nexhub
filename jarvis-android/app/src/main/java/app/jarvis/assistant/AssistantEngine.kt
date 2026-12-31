@@ -206,6 +206,10 @@ class AssistantEngine(private val app: JarvisApp) {
         if (fromWake) app.getSystemService(Vibrator::class.java)?.vibrate(VibrationEffect.createOneShot(40, VibrationEffect.DEFAULT_AMPLITUDE))
         if (s.chime) speaker.chime(up = true)
 
+        // Pendant que l'utilisateur parle, on prépare la suite : connexion à l'IA et voix.
+        scope.launch { app.brain.warm() }
+        scope.launch { speaker.warm() }
+
         var capture = initial
         var greeted = !fromWake
         var patience = if (fromWake) 2.4f else 7f

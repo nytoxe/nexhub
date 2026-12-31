@@ -99,6 +99,11 @@ private fun AiPanel(p: Permissions, vm: SettingsViewModel, s: Settings, secrets:
         SecretField("Clé API ${info.name}", saved) { vm.saveSecret(Secrets.llm(s.provider), it) }
         if (info.keyUrl.isNotBlank() && !saved) LinkRow(R.drawable.ic_key, "Créer une clé chez ${info.name}") { p.open(Intent(Intent.ACTION_VIEW, Uri.parse(info.keyUrl))) }
         Field(model, "Modèle", help = if (info.defaultModel.isNotBlank()) "Vide : ${info.defaultModel}" else "Chargez la liste pour en choisir un.") { setModel(it.trim()) }
+        if (s.provider == Providers.OPENROUTER) Choices {
+            Choice("Rapide (conseillé)", model.isBlank()) { setModel("") }
+            Choice("Gratuit", model == "openrouter/free") { setModel("openrouter/free") }
+        }
+        if (model == "openrouter/free") Note("Plus lent et limité en nombre de demandes. Certains hébergeurs gratuits peuvent conserver vos échanges.")
         if (models.isNotEmpty()) Choices { models.filter { model.isBlank() || model in models || model in it }.take(80).forEach { m -> Choice(m, m == model) { setModel(m) } } }
         if (s.provider == Providers.ANTHROPIC) {
             Text("Profondeur de réflexion", style = MaterialTheme.typography.titleSmall)

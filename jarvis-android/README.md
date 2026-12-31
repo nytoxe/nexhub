@@ -37,6 +37,8 @@ Sans clé, seules les commandes simples fonctionnent : minuteur, lampe, volume, 
 3. OpenAI et Groq : touchez **Liste des modèles** et choisissez-en un.
 4. Touchez **Tester**.
 
+Avec OpenRouter, laissez **Rapide (conseillé)** ; il faut du crédit sur le compte. **Gratuit** n'en demande pas, mais il est plus lent, limité, et certains hébergeurs peuvent conserver les échanges.
+
 L'usage peut être payant selon le fournisseur : vérifiez ses tarifs. Avec le modèle Claude proposé par défaut, Anthropic conserve les échanges 30 jours.
 
 ## Utiliser JARVIS

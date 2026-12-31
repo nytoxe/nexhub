@@ -47,7 +47,7 @@ class LocalRecognizer(private val context: Context) {
     suspend fun transcribe(
         audio: ReceiveChannel<FloatArray>,
         noSpeech: Float,
-        pause: Float = 1.2f,
+        pause: Float = 0.85f,
         clean: (String) -> String = { it },
         onPartial: (String) -> Unit,
     ): String = withContext(Dispatchers.Default) {
