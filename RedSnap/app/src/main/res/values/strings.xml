@@ -1,0 +1,114 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">RedSnap</string>
+    <string name="wordmark" translatable="false">REDSNAP</string>
+    <string name="tagline" translatable="false">Your photos, ready to Snap.</string>
+
+    <!-- Commun -->
+    <string name="back">Retour</string>
+    <string name="cancel">Annuler</string>
+    <string name="ok">OK</string>
+    <string name="close">Fermer</string>
+
+    <!-- Accueil -->
+    <string name="home_hint">Sélectionne une image depuis ta galerie</string>
+    <string name="home_formats">JPG, PNG ou WEBP</string>
+    <string name="home_import">IMPORTER UNE PHOTO</string>
+    <string name="home_importing">Ouverture de la photo…</string>
+    <string name="home_other_gallery">Ouvrir une autre galerie</string>
+    <string name="home_recent">Dernières photos</string>
+    <string name="home_see_all">Tout voir</string>
+    <string name="snapchat_found">Snapchat détecté sur ce téléphone</string>
+    <string name="snapchat_absent">Snapchat n’est pas installé</string>
+
+    <!-- Préparation -->
+    <string name="prepare_title">Préparer</string>
+    <string name="prepare_change">CHANGER</string>
+    <string name="prepare_crop">RECADRER</string>
+    <string name="prepare_preview">APERÇU</string>
+    <string name="prepare_convert">CONVERTIR EN SNAP</string>
+    <string name="prepare_photo">Photo telle qu’elle sera partagée</string>
+    <string name="format_fill">Plein écran</string>
+    <string name="format_blur">Fond flou</string>
+    <string name="format_black">Fond noir</string>
+    <string name="mode_direct">Mode Snap direct</string>
+    <string name="mode_standard">Partage standard. Activer le mode Snap</string>
+
+    <!-- Recadrage -->
+    <string name="crop_title">Recadrer</string>
+    <string name="crop_snap">Snap 9:16</string>
+    <string name="crop_free">Libre</string>
+    <string name="crop_square">Carré</string>
+    <string name="crop_rotate">Pivoter</string>
+    <string name="crop_reset">Réinitialiser</string>
+    <string name="crop_apply">VALIDER LE CADRAGE</string>
+    <string name="crop_area">Zone de recadrage. Fais glisser les coins pour ajuster.</string>
+
+    <!-- Conversion et partage -->
+    <string name="step_preparing">Préparation de l’image</string>
+    <string name="step_optimizing">Optimisation du format</string>
+    <string name="step_sharing">Préparation du partage</string>
+    <string name="step_opening">Ouverture de Snapchat</string>
+    <string name="step_opening_sheet">Ouverture du partage</string>
+    <string name="handed_title">Photo transmise à Snapchat</string>
+    <string name="handed_body">Termine l’envoi dans Snapchat. RedSnap ne peut pas savoir si le Snap a été envoyé.</string>
+    <string name="handed_sheet_title">Partage ouvert</string>
+    <string name="handed_sheet_body">Termine l’envoi dans l’application choisie.</string>
+    <string name="handed_again">ROUVRIR DANS SNAPCHAT</string>
+    <string name="handed_sheet_again">PARTAGER À NOUVEAU</string>
+    <string name="handed_new">Nouvelle photo</string>
+    <string name="handed_problem">Snapchat affiche une erreur ? Vérifie ton Client ID</string>
+    <string name="failed_title">Le partage n’a pas abouti</string>
+    <string name="retry">RÉESSAYER</string>
+    <string name="share_otherwise">Partager autrement</string>
+
+    <!-- Snapchat absent -->
+    <string name="missing_title">Snapchat n’est pas installé</string>
+    <string name="missing_body">Installe Snapchat pour envoyer ta photo, ou partage-la avec une autre application.</string>
+    <string name="missing_install">Installer Snapchat</string>
+
+    <!-- Historique -->
+    <string name="history_title">Historique</string>
+    <string name="history_empty_title">Aucune photo préparée</string>
+    <string name="history_empty_body">Tes 12 dernières photos converties apparaîtront ici. Elles restent sur ton téléphone.</string>
+    <string name="history_clear">Tout effacer</string>
+    <string name="history_clear_title">Effacer l’historique ?</string>
+    <string name="history_clear_body">Les photos préparées seront supprimées de RedSnap. Tes photos d’origine restent dans ta galerie.</string>
+    <string name="history_status_snapchat">Transmise à Snapchat</string>
+    <string name="history_status_other">Partage ouvert</string>
+    <string name="history_status_none">Pas encore partagée</string>
+    <string name="history_share">Partager</string>
+    <string name="history_edit">Modifier</string>
+    <string name="history_delete">Supprimer</string>
+
+    <!-- Connexion Snapchat -->
+    <string name="settings_title">Connexion Snapchat</string>
+    <string name="settings_on">Mode Snap direct activé</string>
+    <string name="settings_off">Partage standard</string>
+    <string name="settings_on_body">Ta photo s’ouvre en plein écran dans l’éditeur de Snaps. Tu choisis tes amis et tu l’envoies comme un Snap.</string>
+    <string name="settings_off_body">Ta photo est transmise à Snapchat par le partage Android. Snapchat peut alors l’envoyer comme image de chat, pas comme Snap rouge.</string>
+    <string name="settings_how">Activer le mode Snap direct</string>
+    <string name="settings_step_1">Ouvre le portail Snap Kit, connecte-toi avec ton compte Snapchat et crée une organisation. C’est gratuit.</string>
+    <string name="settings_step_2">Crée un projet Snap Kit avec un nom unique. Dans Platform Identifiers, choisis Staging et Android, puis ajoute %1$s. Active ensuite Creative Kit.</string>
+    <string name="settings_step_3">Ajoute ton pseudo Snapchat dans Demo Users.</string>
+    <string name="settings_step_4">Copie le Client ID public de la partie Staging et colle-le ici.</string>
+    <string name="settings_portal">Ouvrir le portail Snap Kit</string>
+    <string name="settings_client_id">Client ID</string>
+    <string name="settings_client_id_invalid">Un Client ID ressemble à 1234abcd-12ab-34cd-56ef-123456abcdef</string>
+    <string name="settings_save">ENREGISTRER</string>
+    <string name="settings_disable">Désactiver le mode Snap direct</string>
+    <string name="settings_limit_title">Ce que RedSnap ne contrôle pas</string>
+    <string name="settings_limit_body">C’est Snapchat qui décide de l’affichage chez ton destinataire, et il peut indiquer que la photo ne vient pas de l’appareil photo. RedSnap ne masque pas cette mention.</string>
+    <string name="settings_privacy">Tes photos restent sur ton téléphone. RedSnap n’a pas accès à Internet.</string>
+
+    <!-- Erreurs -->
+    <string name="error_title">Un problème est survenu</string>
+    <string name="error_read">Impossible de lire cette photo. Si elle est stockée dans le cloud, télécharge-la d’abord dans ta galerie.</string>
+    <string name="error_format">Ce fichier n’est pas une image lisible. Choisis une photo JPG, PNG ou WEBP.</string>
+    <string name="error_storage">Ton téléphone manque d’espace de stockage. Libère un peu de place, puis réessaie.</string>
+    <string name="error_memory">Cette photo est trop lourde pour la mémoire disponible. Ferme quelques applications, puis réessaie.</string>
+    <string name="error_gallery">Aucune galerie n’a pu s’ouvrir sur ce téléphone.</string>
+    <string name="error_prepare">La photo n’a pas pu être préparée. Réessaie.</string>
+    <string name="error_open_snapchat">Snapchat ne s’est pas ouvert. Si HyperOS demande une autorisation, accepte-la. Vérifie aussi que Snapchat est à jour.</string>
+    <string name="error_sheet_closed">Le menu de partage a été refermé sans choisir d’application.</string>
+</resources>

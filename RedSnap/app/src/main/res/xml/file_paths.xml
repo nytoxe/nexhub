@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Seules les images préparées sont partageables. L'accès est accordé fichier par fichier. -->
+<paths>
+    <files-path name="snaps" path="history/" />
+</paths>

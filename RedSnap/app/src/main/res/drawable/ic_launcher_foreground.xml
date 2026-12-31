@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Symbole RedSnap : un viseur dont le centre est un carré rouge plein. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp"
+    android:viewportWidth="108" android:viewportHeight="108">
+    <path android:fillColor="#FFFF3040"
+        android:pathData="M49 42h10a7 7 0 0 1 7 7v10a7 7 0 0 1 -7 7h-10a7 7 0 0 1 -7 -7v-10a7 7 0 0 1 7 -7z" />
+    <path android:strokeColor="#FFFFFFFF" android:strokeWidth="4.5" android:strokeLineCap="round"
+        android:pathData="M33 43.5v-1.5a9 9 0 0 1 9 -9h1.5M64.5 33h1.5a9 9 0 0 1 9 9v1.5M75 64.5v1.5a9 9 0 0 1 -9 9h-1.5M43.5 75h-1.5a9 9 0 0 1 -9 -9v-1.5" />
+</vector>

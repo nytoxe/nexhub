@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Symbole RedSnap, sans la marge des icônes de lancement. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="48dp" android:height="48dp"
+    android:viewportWidth="48" android:viewportHeight="48">
+    <path android:fillColor="#FFFF3040"
+        android:pathData="M19 12h10a7 7 0 0 1 7 7v10a7 7 0 0 1 -7 7h-10a7 7 0 0 1 -7 -7v-10a7 7 0 0 1 7 -7z" />
+    <path android:strokeColor="#FFFFFFFF" android:strokeWidth="4.5" android:strokeLineCap="round"
+        android:pathData="M3 13.5v-1.5a9 9 0 0 1 9 -9h1.5M34.5 3h1.5a9 9 0 0 1 9 9v1.5M45 34.5v1.5a9 9 0 0 1 -9 9h-1.5M13.5 45h-1.5a9 9 0 0 1 -9 -9v-1.5" />
+</vector>
