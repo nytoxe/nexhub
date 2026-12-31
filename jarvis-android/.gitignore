@@ -1,0 +1,16 @@
+.gradle/
+build/
+.idea/
+.kotlin/
+*.iml
+local.properties
+# Secret : cle de signature (ne jamais publier)
+signature/
+keystore.properties
+*.jks
+# Telecharges automatiquement par app/build.gradle.kts
+app/libs/
+app/src/main/assets/kws/
+app/src/main/assets/asr/
+app/src/main/assets/tts/
+*.apk
