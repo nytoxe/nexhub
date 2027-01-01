@@ -47,7 +47,7 @@ class LocalRecognizer(private val context: Context) {
     suspend fun transcribe(
         audio: ReceiveChannel<FloatArray>,
         noSpeech: Float,
-        pause: Float = 0.85f,
+        pause: Float = 2f,
         clean: (String) -> String = { it },
         onPartial: (String) -> Unit,
     ): String = withContext(Dispatchers.Default) {
@@ -102,7 +102,7 @@ class SystemRecognizer(private val context: Context) {
 
     fun isAvailable() = component() != null
 
-    suspend fun listen(onPartial: (String) -> Unit, onLevel: (Float) -> Unit): String = withContext(Dispatchers.Main) {
+    suspend fun listen(pause: Float, onPartial: (String) -> Unit, onLevel: (Float) -> Unit): String = withContext(Dispatchers.Main) {
         val service = component() ?: throw SpeechException("Aucune reconnaissance vocale Google sur ce téléphone.")
         val recognizer = SpeechRecognizer.createSpeechRecognizer(context, service)
         try {
@@ -133,6 +133,8 @@ class SystemRecognizer(private val context: Context) {
                         .putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
                         .putExtra(RecognizerIntent.EXTRA_LANGUAGE, "fr-FR")
                         .putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true)
+                        .putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_COMPLETE_SILENCE_LENGTH_MILLIS, (pause * 1000).toInt())
+                        .putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_POSSIBLY_COMPLETE_SILENCE_LENGTH_MILLIS, (pause * 1000).toInt())
                 )
             }
         } finally {

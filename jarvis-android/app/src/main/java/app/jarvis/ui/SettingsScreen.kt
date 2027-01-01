@@ -51,6 +51,7 @@ fun SettingsScreen(p: Permissions, onSetup: () -> Unit, vm: SettingsViewModel = 
                 Toggle("Écoute permanente", "Réveil par le mot-clé, même dans un jeu. Le son est analysé sur le téléphone et n'est pas enregistré.", s.wakeEnabled) { on -> if (on) p.withMic { vm.setWake(true) } else vm.setWake(false) }
                 PhraseEditor(s, vm)
                 Tuner(s, vm)
+                PauseSlider(s, vm)
                 Toggle("Écouter écran éteint", "Consomme davantage de batterie.", s.listenScreenOff) { v -> set { it.copy(listenScreenOff = v) } }
                 Toggle("Pause sous 15 % de batterie", null, s.pauseOnLowBattery) { v -> set { it.copy(pauseOnLowBattery = v) } }
                 Toggle("Couper la parole à JARVIS", "Dites le mot-clé pendant qu'il parle. Peu fiable si le haut-parleur est fort.", s.bargeIn) { v -> set { it.copy(bargeIn = v) } }
@@ -124,6 +125,14 @@ private fun PhraseEditor(s: Settings, vm: SettingsViewModel) {
     val changed = phrase.trim() != s.wakePhrase
     Field(phrase, "Mot-clé", help = if (changed && !vm.validPhrase(phrase)) "Entre 4 et 30 lettres, sans chiffre." else "« Jarvis » ou « Jarvis, réveille-toi » fonctionnent tous les deux avec « Jarvis ».") { phrase = it }
     if (changed) Primary("Utiliser ce mot-clé", enabled = vm.validPhrase(phrase)) { vm.set { it.copy(wakePhrase = phrase.trim()) } }
+}
+
+@Composable
+private fun PauseSlider(s: Settings, vm: SettingsViewModel) {
+    var value by remember(s.endPause) { mutableFloatStateOf(s.endPause) }
+    Text("Attente après votre phrase : ${String.format(Locale.FRENCH, "%.1f", value)} s", style = MaterialTheme.typography.titleSmall)
+    Slider(value, { value = it }, valueRange = 1f..5f, steps = 7, onValueChangeFinished = { vm.set { it.copy(endPause = value) } })
+    Note("Silence nécessaire avant que JARVIS réponde. Augmentez s'il vous coupe, diminuez pour aller plus vite. Le service Google peut ne pas en tenir compte.")
 }
 
 /** Réglage de la sensibilité avec retour en direct du micro et du détecteur. */

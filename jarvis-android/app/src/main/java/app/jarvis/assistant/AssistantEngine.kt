@@ -212,7 +212,7 @@ class AssistantEngine(private val app: JarvisApp) {
 
         var capture = initial
         var greeted = !fromWake
-        var patience = if (fromWake) 2.4f else 7f
+        var patience = if (fromWake) 3f else 7f
         while (true) {
             _state.update { it.copy(heard = "") }
             phase(Phase.LISTENING)
@@ -236,7 +236,7 @@ class AssistantEngine(private val app: JarvisApp) {
         if (s.chime) speaker.chime(up = false)
     }
 
-    private suspend fun listen(opened: Channel<FloatArray>?, noSpeech: Float): String {
+    private suspend fun listen(opened: Channel<FloatArray>?, noSpeech: Float, pause: Float = app.settings.value.endPause): String {
         val s = app.settings.value
         val partial: (String) -> Unit = { t -> _state.update { it.copy(heard = t) } }
         // Juste après le mot-clé, seule la reconnaissance locale possède le début de la phrase.
@@ -245,7 +245,7 @@ class AssistantEngine(private val app: JarvisApp) {
             refreshWake()
             delay(200) // le temps que notre micro soit libéré
             try {
-                return app.systemRecognizer.listen(partial) { app.uiLevel.value = it }
+                return app.systemRecognizer.listen(pause, partial) { app.uiLevel.value = it }
             } catch (e: SpeechException) {
                 _state.update { it.copy(error = e.message + " Passage à la reconnaissance locale.") }
             } finally {
@@ -258,7 +258,7 @@ class AssistantEngine(private val app: JarvisApp) {
         val channel = opened ?: mic.openCapture()
         try {
             val clean: (String) -> String = if (opened != null) { t -> WakePhrase.strip(t, s.wakePhrase) } else { t -> t }
-            return app.recognizer.transcribe(channel, noSpeech, clean = clean, onPartial = partial)
+            return app.recognizer.transcribe(channel, noSpeech, pause, clean = clean, onPartial = partial)
         } finally {
             mic.closeCapture(channel)
         }
@@ -424,7 +424,7 @@ class AssistantEngine(private val app: JarvisApp) {
                     repeat(3) {
                         guardWake(question)
                         speaker.say(question)
-                        val heard = listen(null, 6f).normalized()
+                        val heard = listen(null, 6f, pause = 1f).normalized()
                         when {
                             no.containsMatchIn(heard) -> { answer.complete(false); return@launch }
                             yes.containsMatchIn(heard) -> { answer.complete(true); return@launch }

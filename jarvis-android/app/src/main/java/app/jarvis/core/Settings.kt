@@ -30,6 +30,8 @@ data class Settings(
     val pauseOnLowBattery: Boolean = true,
     val bargeIn: Boolean = true,
     val continuousConversation: Boolean = false,
+    /** Silence, en secondes, avant de considérer que la phrase est finie. */
+    val endPause: Float = 2f,
     val chime: Boolean = true,
     val overlay: Boolean = true,
     val sttEngine: SttEngine = SttEngine.LOCAL,
