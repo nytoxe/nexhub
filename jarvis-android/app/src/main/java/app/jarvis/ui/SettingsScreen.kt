@@ -190,6 +190,8 @@ private fun VoicePanel(p: Permissions, vm: SettingsViewModel, s: Settings, secre
         Text("Vitesse : ${String.format(Locale.FRENCH, "%.2f", rate)}", style = MaterialTheme.typography.titleSmall)
         Slider(rate, { rate = it }, valueRange = 0.7f..1.6f, onValueChangeFinished = { vm.set { it.copy(speechRate = rate) } })
         Secondary("Écouter un extrait", onClick = vm::preview)
+        val delay by vm.lastDelay.collectAsStateWithLifecycle()
+        if (delay > 0) Note("Dernière réponse : ${String.format(Locale.FRENCH, "%.1f", delay / 1000f)} s entre la fin de l'écoute et le premier mot.", Hud.Cyan)
         notice?.let { Note(it, Hud.Amber) }
         Toggle("Lire aussi les réponses aux messages écrits", null, s.speakTypedReplies) { v -> vm.set { it.copy(speakTypedReplies = v) } }
     }

@@ -73,7 +73,7 @@ class SentenceSplitter(private val out: (String) -> Unit) {
             if (c == '\n' && i > 0) return i + 1
             if ((c == '.' || c == '!' || c == '?' || c == '…') && buffer[i + 1].isWhitespace() && i >= 10) return i + 1
             // Première réponse : on démarre dès une virgule pour réduire l'attente.
-            if (first && c == ',' && buffer[i + 1].isWhitespace() && i >= 45) return i + 1
+            if (first && c == ',' && buffer[i + 1].isWhitespace() && i >= 18) return i + 1
         }
         return null
     }
@@ -187,7 +187,7 @@ class Speaker(
                     val started = System.nanoTime()
                     var produced = 0
                     loadNeural().generateWithConfigAndCallback(
-                        text, GenerationConfig(sid = s.neuralVoice, speed = s.speechRate, numSteps = 5, extra = mapOf("lang" to "fr"))
+                        text, GenerationConfig(sid = s.neuralVoice, speed = s.speechRate, numSteps = 3, extra = mapOf("lang" to "fr"))
                     ) { samples ->
                         produced += samples.size
                         // La copie est nécessaire : le tableau appartient au moteur natif.

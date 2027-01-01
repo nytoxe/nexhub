@@ -1,5 +1,9 @@
 package app.jarvis.assistant
 
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.flow.first
+import app.jarvis.ai.Brain
+import android.app.ActivityManager
 import android.os.VibrationEffect
 import android.os.Vibrator
 import android.util.Log
@@ -46,6 +50,8 @@ data class EngineState(
     val wakeActive: Boolean = false,
     val wakePausedReason: String? = null,
     val lastWakeAt: Long = 0,
+    /** Temps réel entre la fin de la phrase et la première syllabe de la réponse. */
+    val lastDelayMs: Long = 0,
 )
 
 /** Chef d'orchestre : écoute → compréhension → action → réponse → retour en veille. */
@@ -77,7 +83,22 @@ class AssistantEngine(private val app: JarvisApp) {
 
     // --- Veille -------------------------------------------------------------
 
-    fun onServiceState(running: Boolean) { serviceRunning = running; refreshWake() }
+    fun onServiceState(running: Boolean) {
+        serviceRunning = running
+        refreshWake()
+        if (running) preload()
+    }
+
+    /** Garde les moteurs vocaux prêts, sauf si le téléphone manque de mémoire. */
+    private fun preload() {
+        if (memoryTight()) return
+        scope.launch { runCatching { app.recognizer.warm() }; speaker.warm(); app.deviceTools.installedApps() }
+    }
+
+    private fun memoryTight(): Boolean {
+        val info = ActivityManager.MemoryInfo().also { app.getSystemService(ActivityManager::class.java).getMemoryInfo(it) }
+        return info.lowMemory || info.availMem < 900_000_000
+    }
 
     fun setPauseReason(reason: String?) { pauseReason = reason; refreshWake() }
 
@@ -186,13 +207,16 @@ class AssistantEngine(private val app: JarvisApp) {
     private fun finish() {
         speaker.duckOthers(false)
         muteWake = false
+        draft?.cancel()
+        draft = null
         systemSttRunning = false
         pendingConfirm = null
         _state.update { it.copy(phase = Phase.IDLE, activity = null, confirm = null, inConversation = false) }
         refreshWake()
         unloadJob?.cancel()
         unloadJob = scope.launch {
-            delay(UNLOAD_AFTER)
+            // Gardés en mémoire tant qu'il y a de la place : le prochain « Jarvis » répond aussitôt.
+            do delay(UNLOAD_AFTER) while (serviceRunning && !memoryTight())
             app.recognizer.unload()
             speaker.unload()
         }
@@ -221,7 +245,9 @@ class AssistantEngine(private val app: JarvisApp) {
             _state.update { it.copy(heard = "") }
             phase(Phase.LISTENING)
             val started = System.currentTimeMillis()
-            val text = listen(capture, patience)
+            drafts = 0
+            val text = listen(capture, patience, speculate = true)
+            spokenAt = System.currentTimeMillis()
             capture = null
             if (text.isBlank()) {
                 val waited = System.currentTimeMillis() - started
@@ -247,7 +273,7 @@ class AssistantEngine(private val app: JarvisApp) {
         if (s.chime) speaker.chime(up = false)
     }
 
-    private suspend fun listen(opened: Channel<FloatArray>?, noSpeech: Float, pause: Float = app.settings.value.endPause): String {
+    private suspend fun listen(opened: Channel<FloatArray>?, noSpeech: Float, pause: Float = app.settings.value.endPause, speculate: Boolean = false): String {
         val s = app.settings.value
         val partial: (String) -> Unit = { t -> _state.update { it.copy(heard = t) } }
         // Juste après le mot-clé, seule la reconnaissance locale possède le début de la phrase.
@@ -269,9 +295,47 @@ class AssistantEngine(private val app: JarvisApp) {
         val channel = opened ?: mic.openCapture()
         try {
             val clean: (String) -> String = if (opened != null) { t -> WakePhrase.strip(t, s.wakePhrase) } else { t -> WakePhrase.stripIfPresent(t, s.wakePhrase) }
-            return app.recognizer.transcribe(channel, noSpeech, pause, clean = clean, onPartial = partial)
+            return app.recognizer.transcribe(
+                channel, noSpeech,
+                pause = { pause },
+                onLull = { t -> if (speculate) prepareAnswer(t) },
+                clean = clean, onPartial = partial,
+            )
         } finally {
             mic.closeCapture(channel)
+        }
+    }
+
+    @Volatile private var draft: Brain.Draft? = null
+    @Volatile private var drafts = 0
+    @Volatile private var spokenAt = 0L
+
+    /** L'utilisateur marque une pause : on interroge déjà l'IA. S'il reprend, cette réponse est jetée. */
+    private fun prepareAnswer(text: String) {
+        if (draft?.userText?.normalized() == text.normalized()) return
+        draft?.cancel()
+        draft = null
+        if (drafts >= MAX_DRAFTS || !app.brain.isConfigured() || local.parse(text) != null) return
+        drafts++
+        val history = runBlocking { currentConversation()?.let { app.db.conversations().recent(it, HISTORY) }.orEmpty() }
+        draft = app.brain.draft(scope, history, text, app.launcher.inForeground)
+    }
+
+    private fun takeDraft(text: String): Brain.Draft? {
+        val d = draft
+        draft = null
+        if (d == null || d.userText.normalized() == text.normalized()) return d
+        d.cancel()
+        return null
+    }
+
+    /** Premier son de la réponse : mémorise le délai réellement ressenti. */
+    private fun markSpoken() {
+        val since = spokenAt
+        spokenAt = 0
+        if (since > 0) scope.launch {
+            val started = withTimeoutOrNull(20_000) { speaker.level.first { it > 0f }; System.currentTimeMillis() } ?: return@launch
+            _state.update { it.copy(lastDelayMs = started - since) }
         }
     }
 
@@ -279,6 +343,7 @@ class AssistantEngine(private val app: JarvisApp) {
         guardWake(text)
         phase(Phase.SPEAKING)
         _state.update { it.copy(reply = text) }
+        markSpoken()
         // Une panne de la voix ne doit pas interrompre l'échange : la réponse reste affichée.
         try { speaker.say(text) } catch (e: SpeechException) { _state.update { it.copy(error = e.message) } }
     }
@@ -292,12 +357,14 @@ class AssistantEngine(private val app: JarvisApp) {
 
     private class Answer(val text: String, val end: Boolean = false, val startConversation: Boolean = false)
 
+    /** Conversation ouverte, ou la dernière si elle est récente. */
+    private suspend fun currentConversation(): Long? = _state.value.conversationId
+        ?: app.db.conversations().latest()?.takeIf { System.currentTimeMillis() - it.updatedAt < RESUME_WINDOW }?.id
+
     private suspend fun conversation(firstText: String): Long {
-        _state.value.conversationId?.let { return it }
-        val latest = app.db.conversations().latest()
-        if (latest != null && System.currentTimeMillis() - latest.updatedAt < RESUME_WINDOW) {
-            _state.update { it.copy(conversationId = latest.id) }
-            return latest.id
+        currentConversation()?.let { id ->
+            _state.update { it.copy(conversationId = id) }
+            return id
         }
         val id = app.db.conversations().insert(Conversation(title = firstText.take(60)))
         _state.update { it.copy(conversationId = id) }
@@ -315,6 +382,7 @@ class AssistantEngine(private val app: JarvisApp) {
         muteWake = false
         _state.update { it.copy(heard = text, reply = "", error = null) }
         phase(Phase.THINKING)
+        val prepared = takeDraft(text)
         val dao = app.db.conversations()
         val conv = conversation(text)
         val history = dao.recent(conv, HISTORY)
@@ -367,6 +435,7 @@ class AssistantEngine(private val app: JarvisApp) {
                         out?.add(t)
                     },
                     onRound = { out?.flushSentence(); if (shown.isNotEmpty()) shown.append("\n\n") },
+                    draft = prepared,
                 )
                 // Ce que le moteur ajoute lui-même (réponse interrompue, etc.) est dit aussi.
                 if (out != null && shown.isBlank()) out.add(reply)
@@ -396,6 +465,7 @@ class AssistantEngine(private val app: JarvisApp) {
                 queue = created
                 speaking = parent.launch {
                     phase(Phase.SPEAKING)
+                    markSpoken()
                     try {
                         speaker.speak(created)
                     } catch (e: SpeechException) {
@@ -462,6 +532,7 @@ class AssistantEngine(private val app: JarvisApp) {
         /** En conversation continue, silence après lequel JARVIS se remet en veille. */
         const val CONVERSATION_SILENCE = 30f
         const val HISTORY = 30
+        const val MAX_DRAFTS = 3
         const val RESUME_WINDOW = 20 * 60_000L
         const val MIC_RETRY = 20_000L
         const val UNLOAD_AFTER = 90_000L

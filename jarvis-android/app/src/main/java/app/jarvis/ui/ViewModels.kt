@@ -168,6 +168,7 @@ class SettingsViewModel(app: Application) : JarvisViewModel(app) {
     val voiceCheck = MutableStateFlow(Check())
     val detections = MutableStateFlow(0)
     val lastWakeAt = jarvis.engine.state.map { it.lastWakeAt }.distinctUntilChanged().keep(0)
+    val lastDelay = jarvis.engine.state.map { it.lastDelayMs }.distinctUntilChanged().keep(0)
     val wakeActive = jarvis.engine.state.map { it.wakeActive }.distinctUntilChanged().keep(false)
     val micLevel = jarvis.microphone.level
     val voiceNotice = jarvis.speaker.notice

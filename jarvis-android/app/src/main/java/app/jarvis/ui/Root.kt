@@ -91,7 +91,7 @@ fun JarvisRoot() {
         }
     }) { padding ->
         Box(Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding).imePadding()) {
-            NavHost(nav, "home", enterTransition = { fadeIn(tween(180)) }, exitTransition = { fadeOut(tween(120)) }) {
+            NavHost(nav, "home", enterTransition = { fadeIn(tween(70)) }, exitTransition = { fadeOut(tween(40)) }) {
                 composable("home") { HomeScreen(assistant, permissions, { nav.navigate("setup") }, { go("settings") }, { go("chat") }) }
                 composable("chat") { ChatScreen(assistant, permissions) }
                 composable("commands") { CommandsScreen({ go("chat") }) }

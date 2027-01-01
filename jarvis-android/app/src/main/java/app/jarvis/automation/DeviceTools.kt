@@ -30,7 +30,14 @@ class DeviceTools(private val context: Context, private val launcher: Launcher) 
 
     data class App(val label: String, val packageName: String)
 
-    fun installedApps(): List<App> {
+    @Volatile private var cache: Pair<Long, List<App>>? = null
+
+    fun installedApps(fresh: Boolean = false): List<App> {
+        cache?.takeIf { !fresh && System.currentTimeMillis() - it.first < 300_000 }?.let { return it.second }
+        return queryApps().also { cache = System.currentTimeMillis() to it }
+    }
+
+    private fun queryApps(): List<App> {
         val pm = context.packageManager
         return pm.queryIntentActivities(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER), 0)
             .map { App(it.loadLabel(pm).toString(), it.activityInfo.packageName) }
@@ -40,7 +47,8 @@ class DeviceTools(private val context: Context, private val launcher: Launcher) 
     fun findApp(name: String): App? = installedApps().bestMatch(name) { it.label }
 
     private fun openApp(name: String): String {
-        val apps = installedApps()
+        var apps = installedApps()
+        if (apps.bestMatch(name) { it.label } == null) apps = installedApps(fresh = true)
         val app = apps.bestMatch(name) { it.label } ?: run {
             val close = apps.sortedByDescending { similarity(name, it.label) }.take(4).joinToString { it.label }
             fail("Aucune application nommée « $name » n'est installée. Les plus proches : $close.")

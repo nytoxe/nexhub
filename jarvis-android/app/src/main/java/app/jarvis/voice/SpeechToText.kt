@@ -47,7 +47,8 @@ class LocalRecognizer(private val context: Context) {
     suspend fun transcribe(
         audio: ReceiveChannel<FloatArray>,
         noSpeech: Float,
-        pause: Float = 2f,
+        pause: (String) -> Float = { 2f },
+        onLull: (String) -> Unit = {},
         clean: (String) -> String = { it },
         onPartial: (String) -> Unit,
     ): String = withContext(Dispatchers.Default) {
@@ -58,15 +59,18 @@ class LocalRecognizer(private val context: Context) {
                 var heard = 0f
                 var changedAt = 0f
                 var text = ""
+                var limit = 2f
+                var lull = false
                 for (chunk in audio) {
                     coroutineContext.ensureActive()
                     stream.acceptWaveform(chunk, SAMPLE_RATE)
                     heard += chunk.size.toFloat() / SAMPLE_RATE
                     while (engine.isReady(stream)) engine.decode(stream)
                     val now = clean(engine.getResult(stream).text.trim())
-                    if (now != text) { text = now; changedAt = heard; onPartial(text) }
+                    if (now != text) { text = now; changedAt = heard; limit = pause(text); lull = false; onPartial(text) }
                     if (text.isEmpty() && heard > noSpeech) return@withLock ""
-                    if (text.isNotEmpty() && heard - changedAt > pause) break
+                    if (text.isNotEmpty() && !lull && heard - changedAt > LULL) { lull = true; onLull(text) }
+                    if (text.isNotEmpty() && heard - changedAt > limit) break
                     if (heard > MAX_SECONDS) break
                 }
                 stream.acceptWaveform(FloatArray(SAMPLE_RATE * 3 / 5), SAMPLE_RATE)
@@ -79,12 +83,15 @@ class LocalRecognizer(private val context: Context) {
         }
     }
 
+    /** Charge le modèle d'avance. */
+    suspend fun warm() { withContext(Dispatchers.Default) { mutex.withLock { load() } } }
+
     /** Rend la mémoire vive aux autres applications. Sans effet pendant une transcription. */
     fun unload() {
         if (mutex.tryLock()) try { recognizer?.release(); recognizer = null } finally { mutex.unlock() }
     }
 
-    private companion object { const val MAX_SECONDS = 40f }
+    private companion object { const val MAX_SECONDS = 60f; const val LULL = 0.5f }
 }
 
 class SpeechException(message: String) : Exception(message)

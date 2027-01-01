@@ -96,7 +96,7 @@ fun ListeningPanel(app: JarvisApp, visible: Boolean, onClose: () -> Unit) {
     }
 }
 
-const val PANEL_ANIMATION_MS = 260
+const val PANEL_ANIMATION_MS = 160
 
 /** Ondes superposées : calmes dans le silence, amples quand la voix monte. */
 @Composable
