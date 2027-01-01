@@ -1,6 +1,5 @@
 package app.jarvis.ui
 
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
@@ -17,13 +16,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.CutCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -38,7 +34,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.min
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import app.jarvis.JarvisApp
 import app.jarvis.R
 import app.jarvis.assistant.EngineState
 import app.jarvis.assistant.Phase
@@ -96,7 +91,10 @@ fun HomeScreen(vm: AssistantViewModel, permissions: Permissions, onSetup: () -> 
                     Text("Reliez une intelligence artificielle", style = MaterialTheme.typography.titleMedium)
                     Note("Ajoutez une clé API pour discuter librement. Les commandes simples fonctionnent déjà sans elle.")
                 }
-                if (!permissions.ready(settings)) Panel(onClick = onSetup) {
+                if (settings.wakeEnabled && settings.overlay && !permissions.overlay) Panel(accent = Hud.Amber, onClick = permissions::openOverlay) {
+                    Text("Afficher JARVIS dans vos autres applications", style = MaterialTheme.typography.titleMedium)
+                    Note("Autorisez l'affichage par-dessus les applications pour voir l'animation et votre texte en bas de l'écran.")
+                } else if (!permissions.ready(settings)) Panel(onClick = onSetup) {
                     Text("Terminer la mise en route", style = MaterialTheme.typography.titleMedium)
                     Note("Quelques autorisations manquent pour répondre pendant vos jeux.")
                 }
@@ -136,34 +134,5 @@ fun ConfirmPanel(summary: String, onAnswer: (Boolean) -> Unit) = Panel(accent = 
     Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(10.dp)) {
         Secondary("Annuler", Modifier.weight(1f), color = Hud.Ice) { onAnswer(false) }
         Primary("Confirmer", Modifier.weight(1f)) { onAnswer(true) }
-    }
-}
-
-/** Bandeau compact affiché par-dessus le jeu ou l'application en cours. */
-@Composable
-fun OverlayHud(app: JarvisApp, onClose: () -> Unit) {
-    val state by app.engine.state.collectAsState()
-    val settings by app.settings.state.collectAsState()
-    fun level() = if (state.phase == Phase.SPEAKING) app.speaker.level.value else maxOf(app.microphone.level.value, app.uiLevel.value)
-    Surface(Modifier.fillMaxWidth().padding(horizontal = 10.dp), CutCornerShape(topStart = 14.dp, bottomEnd = 14.dp), Hud.Black.copy(alpha = 0.92f), Hud.Ice,
-        border = androidx.compose.foundation.BorderStroke(1.dp, if (state.phase == Phase.CONFIRMING) Hud.Amber else Hud.Line)) {
-        Column(Modifier.padding(10.dp), Arrangement.spacedBy(8.dp)) {
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
-                Orb(state.phase, true, ::level, Modifier.size(60.dp))
-                Column(Modifier.weight(1f)) {
-                    Text(if (state.phase == Phase.IDLE) "J.A.R.V.I.S" else statusText(state, settings), color = Hud.Cyan, style = MaterialTheme.typography.labelLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    val text = state.error ?: state.reply.ifBlank { state.heard }
-                    AnimatedVisibility(text.isNotBlank()) { Text(text, style = MaterialTheme.typography.bodyMedium, maxLines = 4, overflow = TextOverflow.Ellipsis) }
-                }
-                IconAction(R.drawable.ic_close, "Arrêter et fermer", onClick = onClose)
-            }
-            state.confirm?.let { summary ->
-                Text(summary, style = MaterialTheme.typography.bodyMedium)
-                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Secondary("Annuler", Modifier.weight(1f), color = Hud.Ice) { app.engine.answerConfirm(false) }
-                    Primary("Confirmer", Modifier.weight(1f)) { app.engine.answerConfirm(true) }
-                }
-            }
-        }
     }
 }

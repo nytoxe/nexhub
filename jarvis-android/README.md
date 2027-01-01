@@ -21,7 +21,7 @@ Dans JARVIS, ouvrez **Paramètres**, puis **Mise en route et autorisations** :
 | Micro | Vous entendre |
 | Notifications | Minuteurs, rappels, bouton qui coupe l'écoute |
 | Assistant par défaut | Reste actif en arrière-plan et repart après un redémarrage. JARVIS remplace alors Google ou Gemini comme assistant ; c'est réversible |
-| Affichage par-dessus les applications | Montrer le bandeau sans quitter le jeu |
+| Affichage par-dessus les applications | Montrer l'animation et votre texte en bas de l'écran, sans quitter le jeu |
 | Batterie sans restriction | Éviter qu'Android arrête l'écoute |
 
 Sur Redmi, activez aussi **Démarrage automatique** et, dans **Autres autorisations**, l'ouverture de fenêtres en arrière-plan. JARVIS ne peut pas vérifier ces deux réglages lui-même.

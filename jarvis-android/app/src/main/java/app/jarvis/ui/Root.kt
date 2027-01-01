@@ -26,19 +26,23 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import app.jarvis.JarvisApp
 import app.jarvis.R
+import app.jarvis.assistant.Phase
 
 private class Tab(val route: String, val label: String, @DrawableRes val icon: Int)
 
@@ -54,6 +58,8 @@ fun JarvisRoot() {
     val nav = rememberNavController()
     val permissions = rememberPermissions()
     val assistant: AssistantViewModel = viewModel()
+    val app = LocalContext.current.applicationContext as JarvisApp
+    val state by assistant.state.collectAsStateWithLifecycle()
     val route = nav.currentBackStackEntryAsState().value?.destination?.route
 
     fun go(to: String) = nav.navigate(to) {
@@ -86,6 +92,9 @@ fun JarvisRoot() {
                 composable("integrations") { IntegrationsScreen(permissions) }
                 composable("settings") { SettingsScreen(permissions, { nav.navigate("setup") }) }
                 composable("setup") { SetupScreen(permissions) { nav.popBackStack() } }
+            }
+            if (route != null && route !in listOf("home", "chat") && state.phase != Phase.IDLE) Box(Modifier.align(Alignment.BottomCenter)) {
+                ListeningPanel(app, visible = true, onClose = app.engine::stop)
             }
         }
     }

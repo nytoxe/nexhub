@@ -56,7 +56,7 @@ fun SettingsScreen(p: Permissions, onSetup: () -> Unit, vm: SettingsViewModel = 
                 Toggle("Pause sous 15 % de batterie", null, s.pauseOnLowBattery) { v -> set { it.copy(pauseOnLowBattery = v) } }
                 Toggle("Couper la parole à JARVIS", "Dites le mot-clé pendant qu'il parle. Peu fiable si le haut-parleur est fort.", s.bargeIn) { v -> set { it.copy(bargeIn = v) } }
                 Toggle("Conversation continue", "Il réécoute après chaque réponse, jusqu'à un silence ou « merci ».", s.continuousConversation) { v -> set { it.copy(continuousConversation = v) } }
-                Toggle("Bandeau par-dessus les applications", null, s.overlay) { v -> set { it.copy(overlay = v) } }
+                Toggle("Animation par-dessus les applications", "En bas de l'écran, avec votre texte écrit en direct.", s.overlay) { v -> set { it.copy(overlay = v) } }
                 Toggle("Signal sonore", null, s.chime) { v -> set { it.copy(chime = v) } }
                 Text("Reconnaissance vocale", style = MaterialTheme.typography.titleSmall)
                 Choices { Choice("Sur le téléphone", s.sttEngine == SttEngine.LOCAL) { set { it.copy(sttEngine = SttEngine.LOCAL) } }

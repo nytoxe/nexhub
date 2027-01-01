@@ -1,9 +1,13 @@
 package app.jarvis.assistant
 
+import android.content.res.Configuration
 import android.graphics.PixelFormat
 import android.provider.Settings
 import android.view.Gravity
 import android.view.WindowManager
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.ComposeView
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleOwner
@@ -15,8 +19,9 @@ import androidx.savedstate.SavedStateRegistryController
 import androidx.savedstate.SavedStateRegistryOwner
 import androidx.savedstate.setViewTreeSavedStateRegistryOwner
 import app.jarvis.JarvisApp
-import app.jarvis.ui.OverlayHud
 import app.jarvis.ui.JarvisTheme
+import app.jarvis.ui.ListeningPanel
+import app.jarvis.ui.PANEL_ANIMATION_MS
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -36,6 +41,7 @@ class OverlayController(private val app: JarvisApp) {
     private val windows = app.getSystemService(WindowManager::class.java)
     private var view: ComposeView? = null
     private var owner: Owner? = null
+    private var visible by mutableStateOf(false)
 
     private class Owner : LifecycleOwner, SavedStateRegistryOwner {
         private val registry = LifecycleRegistry(this)
@@ -47,6 +53,11 @@ class OverlayController(private val app: JarvisApp) {
     }
 
     fun start() {
+        scope.launch {
+            app.engine.state.map { it.phase == Phase.CONFIRMING }.distinctUntilChanged().collect { confirming ->
+                view?.let { runCatching { windows.updateViewLayout(it, params(confirming)) } }
+            }
+        }
         scope.launch {
             combine(
                 app.engine.state.map { (it.phase != Phase.IDLE) to (it.reply.isNotBlank() || it.error != null) },
@@ -66,24 +77,44 @@ class OverlayController(private val app: JarvisApp) {
     }
 
     private fun show() {
-        if (view != null || !Settings.canDrawOverlays(app)) return
+        if (!Settings.canDrawOverlays(app)) return
+        visible = true
+        if (view != null) return
         val o = Owner().apply { start() }
         val v = ComposeView(app).apply {
             setViewTreeLifecycleOwner(o)
             setViewTreeSavedStateRegistryOwner(o)
-            setContent { JarvisTheme { OverlayHud(app, onClose = { app.engine.stop(); hide() }) } }
+            setContent { JarvisTheme { ListeningPanel(app, visible) { app.engine.stop(); scope.launch { hide() } } } }
         }
-        val params = WindowManager.LayoutParams(
-            WindowManager.LayoutParams.MATCH_PARENT, WindowManager.LayoutParams.WRAP_CONTENT,
-            WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
-            WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL or WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
-            PixelFormat.TRANSLUCENT,
-        ).apply { gravity = Gravity.TOP or Gravity.CENTER_HORIZONTAL; y = (app.resources.displayMetrics.density * 36).toInt() }
-        runCatching { windows.addView(v, params) }.onSuccess { view = v; owner = o }.onFailure { o.stop() }
+        runCatching { windows.addView(v, params(app.engine.state.value.phase == Phase.CONFIRMING)) }.onSuccess { view = v; owner = o }.onFailure { o.stop() }
     }
 
-    private fun hide() {
-        view?.let { runCatching { windows.removeView(it) } }
+    /**
+     * En paysage (jeux), le bandeau laisse passer les touches vers l'application :
+     * Android l'exige translucide pour cela. Il redevient tactile pour confirmer.
+     */
+    private fun params(confirming: Boolean): WindowManager.LayoutParams {
+        val game = app.resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
+        val through = game && !confirming
+        return WindowManager.LayoutParams(
+            WindowManager.LayoutParams.MATCH_PARENT, WindowManager.LayoutParams.WRAP_CONTENT,
+            WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
+            WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL or
+                if (through) WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE else 0,
+            PixelFormat.TRANSLUCENT,
+        ).apply {
+            gravity = Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL
+            if (through) alpha = 0.8f
+            if (game) width = minOf((app.resources.displayMetrics.density * 560).toInt(), app.resources.displayMetrics.widthPixels)
+        }
+    }
+
+    private suspend fun hide() {
+        val v = view ?: return
+        visible = false
+        delay(PANEL_ANIMATION_MS + 40L)
+        if (view !== v || visible) return
+        runCatching { windows.removeView(v) }
         owner?.stop()
         view = null
         owner = null
