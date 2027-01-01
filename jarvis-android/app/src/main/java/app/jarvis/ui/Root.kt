@@ -23,6 +23,7 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -66,6 +67,13 @@ fun JarvisRoot() {
         popUpTo(nav.graph.findStartDestination().id) { saveState = true }
         launchSingleTop = true
         restoreState = true
+    }
+
+    LaunchedEffect(Unit) {
+        if (!assistant.settings.value.wakeIntroduced) permissions.introduce {
+            assistant.set { it.copy(wakeIntroduced = true) }
+            assistant.setWake(true)
+        }
     }
 
     Scaffold(containerColor = Hud.Black, contentColor = Hud.Ice, bottomBar = {

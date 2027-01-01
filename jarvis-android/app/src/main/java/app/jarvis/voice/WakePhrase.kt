@@ -54,6 +54,13 @@ object WakePhrase {
 
     private val leftovers = setOf("vis", "vise", "visse", "is", "s", "rvis", "arvis", "ce")
 
+    /** Sans détection préalable : n'enlève que le mot d'activation prononcé clairement en tête. */
+    fun stripIfPresent(text: String, phrase: String): String {
+        val first = text.trim().substringBefore(' ').normalized().replace(" ", "")
+        val wake = phrase.normalized().substringBefore(' ')
+        return if (first.length >= 4 && app.jarvis.core.levenshtein(first, wake) <= 1) strip(text, phrase) else text
+    }
+
     /** Enlève le mot d'activation (ou sa fin) du début de la phrase transcrite. */
     fun strip(text: String, phrase: String): String {
         val wake = phrase.normalized().split(' ')

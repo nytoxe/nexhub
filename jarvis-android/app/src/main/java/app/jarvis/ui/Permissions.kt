@@ -31,6 +31,7 @@ class Permissions(private val context: Context) {
     private val app = context.applicationContext as JarvisApp
     internal var tick by mutableIntStateOf(0)
     internal var request: (Array<String>) -> Unit = {}
+    internal var quiet = false
     internal var afterMic by mutableStateOf<(() -> Unit)?>(null)
 
     fun refresh() { tick++ }
@@ -53,6 +54,13 @@ class Permissions(private val context: Context) {
 
     fun withMic(action: () -> Unit) {
         if (mic) action() else { afterMic = action; ask(Manifest.permission.RECORD_AUDIO) }
+    }
+
+    /** Premier lancement : demande le micro, puis met JARVIS en écoute permanente. */
+    fun introduce(action: () -> Unit) {
+        quiet = true
+        afterMic = action
+        if (Build.VERSION.SDK_INT >= 33) ask(Manifest.permission.RECORD_AUDIO, Manifest.permission.POST_NOTIFICATIONS) else ask(Manifest.permission.RECORD_AUDIO)
     }
 
     fun ask(vararg names: String) = request(arrayOf(*names))
@@ -93,7 +101,9 @@ fun rememberPermissions(): Permissions {
         if (result[Manifest.permission.RECORD_AUDIO] == true) action?.invoke()
         // Refus définitif : Android n'affiche plus la demande, seul l'écran de réglages reste possible.
         val blocked = result.filterValues { !it }.keys.any { (context as? Activity)?.shouldShowRequestPermissionRationale(it) == false }
-        if (blocked) { Toast.makeText(context, "Autorisation refusée. Vous pouvez l'accorder dans les réglages de l'application.", Toast.LENGTH_LONG).show(); p.open(p.appDetails) }
+        val quiet = p.quiet
+        p.quiet = false
+        if (blocked && !quiet) { Toast.makeText(context, "Autorisation refusée. Vous pouvez l'accorder dans les réglages de l'application.", Toast.LENGTH_LONG).show(); p.open(p.appDetails) }
     }
     p.request = { launcher.launch(it) }
     LifecycleResumeEffect(Unit) {

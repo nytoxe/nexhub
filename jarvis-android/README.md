@@ -26,7 +26,7 @@ Dans JARVIS, ouvrez **Paramètres**, puis **Mise en route et autorisations** :
 
 Sur Redmi, activez aussi **Démarrage automatique** et, dans **Autres autorisations**, l'ouverture de fenêtres en arrière-plan. JARVIS ne peut pas vérifier ces deux réglages lui-même.
 
-Activez enfin **Écoute permanente** dans Paramètres, ou avec le micro en haut de l'écran Accueil. Le bouton **Essayer le mot-clé** montre en direct si « Jarvis » est reconnu. Ajustez la sensibilité si besoin.
+**Écoute permanente** s'active d'elle-même au premier lancement, dès que le micro est autorisé. Vous pouvez la couper dans Paramètres ou avec le micro en haut de l'écran Accueil. Le bouton **Essayer le mot-clé** montre en direct si « Jarvis » est reconnu. Ajustez la sensibilité si besoin.
 
 ## Relier une intelligence artificielle
 

@@ -24,6 +24,8 @@ data class Settings(
     val userName: String = "",
     // Écoute
     val wakeEnabled: Boolean = false,
+    /** L'écoute permanente a été activée d'office une première fois. */
+    val wakeIntroduced: Boolean = false,
     val wakePhrase: String = "Jarvis",
     val wakeSensitivity: Float = 0.55f,
     val listenScreenOff: Boolean = true,

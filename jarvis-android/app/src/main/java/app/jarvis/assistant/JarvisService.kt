@@ -161,7 +161,7 @@ class JarvisService : Service() {
             context.getSystemService(NotificationManager::class.java).notify(INVITE,
                 Notification.Builder(context, Channels.RESULTS).setSmallIcon(R.drawable.ic_stat_jarvis)
                     .setContentTitle("JARVIS n'écoute plus").setContentText("Touchez pour réactiver l'écoute en arrière-plan.")
-                    .setContentIntent(open).setAutoCancel(true).build())
+                    .setContentIntent(open).setAutoCancel(true).setOnlyAlertOnce(true).build())
         }
     }
 }

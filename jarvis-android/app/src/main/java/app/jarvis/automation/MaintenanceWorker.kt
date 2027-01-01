@@ -28,11 +28,27 @@ class MaintenanceWorker(context: Context, params: WorkerParameters) : CoroutineW
     }
 
     companion object {
+        /** Vérifie régulièrement que l'écoute tourne toujours, au cas où le système l'aurait fermée. */
+        private fun watch(context: Context) {
+            WorkManager.getInstance(context).enqueueUniquePeriodicWork(
+                "veille", ExistingPeriodicWorkPolicy.KEEP, PeriodicWorkRequestBuilder<WakeWorker>(15, TimeUnit.MINUTES).build(),
+            )
+        }
+
         fun schedule(context: Context) {
+            watch(context)
             WorkManager.getInstance(context).enqueueUniquePeriodicWork(
                 "maintenance", ExistingPeriodicWorkPolicy.KEEP,
                 PeriodicWorkRequestBuilder<MaintenanceWorker>(12, TimeUnit.HOURS).build(),
             )
         }
+    }
+}
+
+class WakeWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
+    override suspend fun doWork(): Result {
+        val app = applicationContext as JarvisApp
+        if (app.settings.value.wakeEnabled) JarvisService.startOrInvite(app)
+        return Result.success()
     }
 }

@@ -156,10 +156,14 @@ class AssistantEngine(private val app: JarvisApp) {
     @Synchronized
     private fun startSession(initial: Channel<FloatArray>?, fromWake: Boolean, conversation: Boolean = false) {
         val previous = job
+        // Redire le mot-clé pendant une conversation continue ne doit pas y mettre fin.
+        val keepTalking = conversation || _state.value.inConversation
         pendingConfirm?.complete(false)
+        // Le service garde le micro ouvert si l'utilisateur change d'application en parlant.
+        if (!serviceRunning && app.launcher.inForeground && mic.hasPermission()) JarvisService.start(app)
         job = scope.launch {
             previous?.cancelAndJoin()
-            session { talk(initial, fromWake, conversation) }
+            session { talk(initial, fromWake, keepTalking) }
         }
     }
 
@@ -216,9 +220,16 @@ class AssistantEngine(private val app: JarvisApp) {
         while (true) {
             _state.update { it.copy(heard = "") }
             phase(Phase.LISTENING)
+            val started = System.currentTimeMillis()
             val text = listen(capture, patience)
             capture = null
             if (text.isBlank()) {
+                val waited = System.currentTimeMillis() - started
+                // Certains moteurs rendent la main trop tôt : on réécoute jusqu'au bout du délai.
+                if (conversation && greeted && waited in 1000..(patience * 1000).toLong() - 1000) {
+                    patience -= waited / 1000f
+                    continue
+                }
                 if (greeted) break
                 greeted = true
                 patience = 7f
@@ -231,7 +242,7 @@ class AssistantEngine(private val app: JarvisApp) {
             if (answer.startConversation) { conversation = true; _state.update { it.copy(inConversation = true) } }
             // Une question de JARVIS appelle une réponse, sans redire le mot-clé.
             if (!conversation && !answer.text.trimEnd().endsWith("?")) break
-            patience = if (conversation) 10f else 6f
+            patience = if (conversation) CONVERSATION_SILENCE else 6f
         }
         if (s.chime) speaker.chime(up = false)
     }
@@ -257,7 +268,7 @@ class AssistantEngine(private val app: JarvisApp) {
         if (!mic.hasPermission()) throw SpeechException("L'autorisation du micro n'est pas accordée.")
         val channel = opened ?: mic.openCapture()
         try {
-            val clean: (String) -> String = if (opened != null) { t -> WakePhrase.strip(t, s.wakePhrase) } else { t -> t }
+            val clean: (String) -> String = if (opened != null) { t -> WakePhrase.strip(t, s.wakePhrase) } else { t -> WakePhrase.stripIfPresent(t, s.wakePhrase) }
             return app.recognizer.transcribe(channel, noSpeech, pause, clean = clean, onPartial = partial)
         } finally {
             mic.closeCapture(channel)
@@ -268,7 +279,8 @@ class AssistantEngine(private val app: JarvisApp) {
         guardWake(text)
         phase(Phase.SPEAKING)
         _state.update { it.copy(reply = text) }
-        speaker.say(text)
+        // Une panne de la voix ne doit pas interrompre l'échange : la réponse reste affichée.
+        try { speaker.say(text) } catch (e: SpeechException) { _state.update { it.copy(error = e.message) } }
     }
 
     /** Si JARVIS prononce lui-même le mot-clé, il ne doit pas se réveiller tout seul. */
@@ -447,6 +459,8 @@ class AssistantEngine(private val app: JarvisApp) {
 
     private companion object {
         const val PREROLL = 0.6f
+        /** En conversation continue, silence après lequel JARVIS se remet en veille. */
+        const val CONVERSATION_SILENCE = 30f
         const val HISTORY = 30
         const val RESUME_WINDOW = 20 * 60_000L
         const val MIC_RETRY = 20_000L
