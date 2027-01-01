@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">J.A.R.V.I.S</string>
+    <string name="listener_label">JARVIS – lecture des notifications</string>
+    <string name="recognizer_label">JARVIS – reconnaissance vocale</string>
+</resources>

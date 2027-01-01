@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="void_black">#FF02060C</color>
+    <style name="Theme.Jarvis" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/void_black</item>
+        <item name="android:colorAccent">#FF22E3FF</item>
+        <item name="android:windowSplashScreenBackground">@color/void_black</item>
+    </style>
+</resources>
