@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import type { EngineState, Snapshot } from '../shared/types'
 
-export type Data = Snapshot & { devices: { id: string; label: string }[]; micLabel: string; model: string }
+export type Data = Snapshot & { devices: { id: string; label: string }[]; micLabel: string; model: string; neuralInstalled: boolean }
 const bridge = (window as any).jarvis as { call(n: string, ...a: unknown[]): Promise<any>; on(e: string, cb: (d: any) => void): () => void }
 export const call = (name: string, ...args: unknown[]): Promise<any> => bridge.call(name, ...args)
 /** Action dont l'échec éventuel se voit dans l'état de JARVIS. */

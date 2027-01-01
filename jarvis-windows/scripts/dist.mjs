@@ -3,7 +3,7 @@
  *   node scripts/dist.mjs [dossier de sortie]
  * Il faut « makensis » et les modèles vocaux (ceux de jarvis-android, ou JARVIS_MODELS).
  */
-import { execFileSync } from 'node:child_process'
+import { execFile, execFileSync } from 'node:child_process'
 import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -40,7 +40,8 @@ cpSync('node_modules/sherpa-onnx-node', join(modules, 'sherpa-onnx-node'), { rec
 cpSync('dist', join(res, 'app', 'dist'), { recursive: true })
 writeFileSync(join(res, 'app', 'package.json'), JSON.stringify({ name: 'jarvis-windows', productName: 'JARVIS', version, main: 'dist/main.js' }))
 cpSync('bin', join(res, 'bin'), { recursive: true })
-for (const m of ['kws', 'asr', 'tts']) cpSync(join(models, m), join(res, 'models', m), { recursive: true, dereference: true })
+// La voix neuronale, lourde, a son propre installateur : le premier reste assez léger pour se télécharger.
+for (const m of ['kws', 'asr']) cpSync(join(models, m), join(res, 'models', m), { recursive: true, dereference: true })
 
 // Nom, version et icône du programme.
 const exe = ResEdit.NtExecutable.from(readFileSync(join(app, 'electron.exe')), { ignoreCert: true })
@@ -57,6 +58,12 @@ writeFileSync(join(app, 'electron.exe'), Buffer.from(exe.generate()))
 renameSync(join(app, 'electron.exe'), join(app, 'JARVIS.exe'))
 
 const size = d => readdirSync(d, { withFileTypes: true }).reduce((n, e) => n + (e.isDirectory() ? size(join(d, e.name)) : statSync(join(d, e.name)).size), 0)
-const setup = join(out, `JARVIS-Setup-${version}.exe`)
-sh('makensis', '-V2', `-DVERSION=${version}`, `-DSRC=${app}`, `-DOUT=${setup}`, `-DICON=${resolve('assets/icon.ico')}`, `-DSIZE=${Math.round(size(app) / 1024)}`, 'installer/jarvis.nsi')
-console.log(`${setup} : ${Math.round(statSync(setup).size / 1e6)} Mo`)
+const nsis = (script, file, src) => new Promise((ok, no) => execFile('makensis', ['-V2', `-DVERSION=${version}`, `-DSRC=${src}`, `-DOUT=${file}`, `-DICON=${resolve('assets/icon.ico')}`, `-DSIZE=${Math.round(size(src) / 1024)}`, script], (e, log) => {
+  if (e) return no(new Error(log))
+  console.log(`${file} : ${Math.round(statSync(file).size / 1e6)} Mo`)
+  ok()
+}))
+await Promise.all([
+  nsis('installer/jarvis.nsi', join(out, `JARVIS-Setup-${version}.exe`), app),
+  nsis('installer/voix.nsi', join(out, `JARVIS-Voix-${version}.exe`), resolve(models, 'tts')),
+])

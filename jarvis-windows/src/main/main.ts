@@ -130,10 +130,10 @@ void app.whenReady().then(() => {
 
   // --- Interface ---------------------------------------------------------------------------
 
-  const snapshot = (): Snapshot & { devices: typeof voice.devices; micLabel: string; model: string } => ({
+  const snapshot = (): Snapshot & { devices: typeof voice.devices; micLabel: string; model: string; neuralInstalled: boolean } => ({
     settings: store.settings, secrets: secrets.names(), providers: PROVIDERS, version: app.getVersion(), shortcutOk,
     memories: store.data.memories, conversations: store.data.conversations, messages: store.messagesOf(engine.state.conversationId), tasks: store.data.tasks, schedules: scheduler.list(), actions: store.data.actions.slice(-300),
-    devices: voice.devices, micLabel: voice.micLabel, model: brain.model(),
+    devices: voice.devices, micLabel: voice.micLabel, model: brain.model(), neuralInstalled: voice.neuralInstalled(),
   })
   const both = (channel: string, data: unknown) => { for (const w of [main, panel]) if (w && !w.isDestroyed()) w.webContents.send(channel, data) }
   let dataTimer: NodeJS.Timeout | undefined

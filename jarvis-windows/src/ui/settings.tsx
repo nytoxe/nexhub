@@ -59,7 +59,8 @@ export function SettingsPage({ d, s }: { d: Data; s: EngineState }) {
           </Card>
           <Card title="Voix de JARVIS">
             <Choices value={x.ttsEngine} options={[['NEURAL', 'Neuronale'], ['SYSTEM', 'Voix de Windows'], ['ELEVENLABS', 'ElevenLabs']]} set={ttsEngine => save({ ttsEngine })} />
-            {x.ttsEngine === 'NEURAL' && <><Note>Calculée sur cet ordinateur, gratuite et sans Internet.</Note><Choices value={x.neuralVoice} options={Array.from({ length: 10 }, (_, i) => [i, `Voix ${i + 1}`])} set={neuralVoice => save({ neuralVoice })} /></>}
+            {x.ttsEngine === 'NEURAL' && !d.neuralInstalled && <p className="bad">Cette voix n'est pas installée : JARVIS utilise celle de Windows. Lancez JARVIS-Voix pour l'ajouter, puis redémarrez JARVIS.</p>}
+            {x.ttsEngine === 'NEURAL' && d.neuralInstalled && <><Note>Calculée sur cet ordinateur, gratuite et sans Internet.</Note><Choices value={x.neuralVoice} options={Array.from({ length: 10 }, (_, i) => [i, `Voix ${i + 1}`])} set={neuralVoice => save({ neuralVoice })} /></>}
             {x.ttsEngine === 'SYSTEM' && <Note>La plus légère. Une voix française doit être installée dans Windows.</Note>}
             {x.ttsEngine === 'ELEVENLABS' && <>
               <Note>Payant. Le texte des réponses est envoyé à ElevenLabs. <Link url="https://elevenlabs.io/app/settings/api-keys">Obtenir une clé</Link></Note>

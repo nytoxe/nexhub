@@ -8,6 +8,8 @@ Lancer `JARVIS-Setup-x.y.z.exe`. L'installateur n'est pas signé : Windows affic
 
 Ensuite, dans **Paramètres**, coller sa clé (OpenRouter par défaut) et cliquer sur **Tester**.
 
+La voix neuronale est à part, pour alléger le téléchargement : lancer `JARVIS-Voix-x.y.z.exe` après l'installation. Sans elle, JARVIS parle avec la voix de Windows.
+
 ## Ce qu'il fait
 
 - **Écoute** : « Jarvis » est reconnu sur l'ordinateur, en permanence, même fenêtre fermée. Il attend 2 secondes de silence avant de répondre (réglable).

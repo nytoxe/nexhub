@@ -45,7 +45,7 @@ export interface Snapshot {
 
 /** Mots-clés → processus vocal. */
 export type ToVoice =
-  | { t: 'init' }
+  | { t: 'init'; neural: boolean }
   | { t: 'wake'; on: boolean; phrase: string; sensitivity: number }
   | { t: 'listen'; id: number; fromWake: boolean; noSpeech: number; pause: number; phrase: string }
   | { t: 'cancel'; id: number }

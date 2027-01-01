@@ -2,6 +2,7 @@
  * Processus vocal : mot d'activation, reconnaissance et synthèse, entièrement
  * sur l'ordinateur. Séparé de l'application pour ne jamais la ralentir.
  */
+import { existsSync } from 'node:fs'
 import { cpus } from 'node:os'
 import { join } from 'node:path'
 import type { MessagePortMain } from 'electron'
@@ -157,7 +158,9 @@ function onMic(chunk: Float32Array) {
 
 let tts: Promise<any> | null = null
 function loadTts() {
-  const f = (n: string) => join(models, 'tts', n)
+  // Voix livrée avec l'application, ou ajoutée par l'installateur séparé JARVIS-Voix.
+  const dir = existsSync(join(models, 'tts', 'tts.json')) ? join(models, 'tts') : join('..', '..', 'voix', 'tts')
+  const f = (n: string) => join(dir, n)
   return tts ??= sherpa.OfflineTts.createAsync({
     model: {
       supertonic: {
@@ -214,7 +217,7 @@ main.on('message', ({ data: m, ports }) => {
     switch (m.t) {
       case 'init':
         loadRecognizer()
-        loadTts().then((e: any) => e.generateAsync({ text: 'Oui.', sid: 5, speed: 1.1, enableExternalBuffer: false, generationConfig: { sid: 5, speed: 1.1, numSteps: 1, extra: { lang: 'fr' } } })).catch(() => {})
+        if (m.neural) loadTts().then((e: any) => e.generateAsync({ text: 'Oui.', sid: 5, speed: 1.1, enableExternalBuffer: false, generationConfig: { sid: 5, speed: 1.1, numSteps: 1, extra: { lang: 'fr' } } })).catch(() => {})
         main.postMessage({ t: 'ready' })
         break
       case 'wake': wake = m; if (!m.on) spotter?.reset(); break

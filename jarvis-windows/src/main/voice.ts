@@ -1,3 +1,4 @@
+import { existsSync } from 'node:fs'
 import { join } from 'node:path'
 import { app, BrowserWindow, ipcMain, MessageChannelMain, net, utilityProcess, type UtilityProcess } from 'electron'
 import { SentenceSplitter } from '../shared/text'
@@ -63,7 +64,7 @@ export class Voice {
     })
     const { port1, port2 } = new MessageChannelMain()
     this.win!.webContents.postMessage('voice-port', null, [port1])
-    p.postMessage({ t: 'init' } satisfies ToVoice, [port2])
+    p.postMessage({ t: 'init', neural: this.neuralInstalled() } satisfies ToVoice, [port2])
     p.postMessage({ t: 'wake', ...this.wake } satisfies ToVoice)
   }
 
@@ -86,6 +87,8 @@ export class Voice {
     }
   }
 
+  /** La voix neuronale peut être livrée à part, pour un installateur plus léger. */
+  neuralInstalled() { return [join(this.modelsDir, 'tts'), join(this.modelsDir, '..', '..', 'voix', 'tts')].some(d => existsSync(join(d, 'tts.json'))) }
   refreshMic() { this.audio({ t: 'mic', on: true, deviceId: this.store.settings.micId }) }
   setWake(on: boolean, phrase: string, sensitivity: number) {
     if (on === this.wake.on && phrase === this.wake.phrase && sensitivity === this.wake.sensitivity) return
@@ -113,7 +116,8 @@ export class Voice {
   speech(signal: AbortSignal, onStarted: () => void): { say(sentence: string): void; end(): Promise<void> } {
     const id = ++this.n
     const s = this.store.settings
-    const engine = s.ttsEngine === 'ELEVENLABS' && !(this.secrets.has('elevenlabs') && s.elevenVoiceId) ? 'NEURAL' : s.ttsEngine
+    const chosen = s.ttsEngine === 'ELEVENLABS' && !(this.secrets.has('elevenlabs') && s.elevenVoiceId) ? 'NEURAL' : s.ttsEngine
+    const engine = chosen === 'NEURAL' && !this.neuralInstalled() ? 'SYSTEM' : chosen
     let started = false
     let chain = Promise.resolve()
     let finish!: () => void
